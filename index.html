@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
-<link rel="stylesheet" href="style.css?v=multiplayer">
+<link rel="stylesheet" href="style.css?v=cannon-cost">
 <body>
 <section class="world" aria-label="茄苳島地圖">
   <div class="map" id="map"><canvas id="world" width="1350" height="1080" aria-label="茄苳島步行地圖"></canvas></div>
@@ -28,10 +28,10 @@
 </header>
 
 <nav class="dock" aria-label="景點與視角">
-  <div class="side"><button class="btn" id="journal-open" type="button">我的旅遊拼圖</button><button type="button" class="btn cannon-btn" id="cannon" hidden>我要發射竹筒炮</button><button type="button" class="round-btn" id="edit" title="更換造型" aria-label="更換造型">👕</button></div>
+  <div class="side"><button class="btn" id="journal-open" type="button">我的旅遊拼圖</button><button type="button" class="btn cannon-btn" id="cannon" aria-disabled="true">飛往竹筒炮島</button><button type="button" class="round-btn" id="edit" title="更換造型" aria-label="更換造型">👕</button></div>
   <div class="spots" id="spots" aria-label="景點清單"></div>
   <div class="camera" role="group" aria-label="地圖視角">
-    <button type="button" class="round-btn" id="game-sound" aria-label="遊戲聲音" aria-pressed="false" title="切換遊戲聲音">🔇</button>
+    <button type="button" class="round-btn" id="game-sound" aria-label="遊戲聲音" aria-pressed="true" title="關閉音樂與音效">🔊</button>
     <button type="button" class="round-btn" id="zoom-in" aria-label="放大地圖">+</button>
     <button type="button" class="round-btn" id="zoom-out" aria-label="縮小地圖">−</button>
     <button type="button" class="round-btn" id="reset-view" aria-label="回到全島" title="回到全島">⌂</button>
@@ -201,6 +201,7 @@
       <span class="cannon-spark" aria-hidden="true">✦</span>
       <span class="cannon-bang" aria-hidden="true">碰！</span>
     </figure>
+    <p class="cannon-record"><span>累計點火</span> <strong id="cannon-fired-count">0</strong> 次</p>
     <p id="cannon-message" role="status"></p>
     <div class="dialogue-actions">
       <form method="dialog"><button class="btn ghost">繼續散步</button></form>
@@ -208,11 +209,12 @@
     </div>
   </div>
 </dialog>
-<script src="landmarks.js?v=multiplayer"></script>
-<script src="island.js?v=multiplayer"></script>
-<script src="orchard.js?v=multiplayer"></script>
-<script src="puzzle.js?v=multiplayer"></script>
-<script src="shop-sort.js?v=multiplayer"></script>
-<script src="multiplayer.js?v=multiplayer"></script>
+<audio id="island-music" src="audio/island-breeze.wav" loop preload="none"></audio>
+<script src="landmarks.js?v=cannon-cost"></script>
+<script src="island.js?v=cannon-cost"></script>
+<script src="orchard.js?v=sound-on"></script>
+<script src="puzzle.js?v=cannon-cost"></script>
+<script src="shop-sort.js?v=cannon-cost"></script>
+<script src="multiplayer.js?v=cannon-cost"></script>
 </body>
 </html>

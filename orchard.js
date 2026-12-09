@@ -5,6 +5,7 @@
 {
 const orchardKey = 'jiadong-island-orchard-v1';
 const GAME_SECONDS = 30;
+const CANNON_COST = 10;
 const BOARD_SIZE = 10;
 const kinds = {
   ripe: {points: 1, label: '橘子', chance: .68},
@@ -19,13 +20,14 @@ function loadState(){
     return {
       carbide: Math.max(0, Math.floor(Number(data.carbide) || 0)),
       fired: Math.max(0, Math.floor(Number(data.fired) || 0)),
-      sound: data.sound === true,
+      sound: data.soundChosen === true ? data.sound === true : true,
+      soundChosen: data.soundChosen === true,
       board: Array.isArray(data.board) ? data.board.filter(e => e && typeof e.name === 'string' && Number.isFinite(e.score)).slice(0, BOARD_SIZE) : [],
       rewardedShopRounds: Array.isArray(data.rewardedShopRounds) ? data.rewardedShopRounds.filter(id => typeof id === 'string') : []
     };
   } catch {}
 }
-let state = loadState() ?? {carbide: 0, fired: 0, board: [], sound: false, rewardedShopRounds: []};
+let state = loadState() ?? {carbide: 0, fired: 0, board: [], sound: true, soundChosen: false, rewardedShopRounds: []};
 
 function save(){
   try { localStorage.setItem(orchardKey, JSON.stringify(state)); } catch {}
@@ -38,9 +40,16 @@ const tree = byId('og-tree');
 const show = id => ['og-intro', 'og-play', 'og-result'].forEach(name => byId(name).hidden = name !== id);
 
 /* ---------- 電土與竹筒砲的畫面 ---------- */
+const cannonReady = () => state.carbide >= CANNON_COST;
+
 function updateCarbide(){
   byId('carbide-count').textContent = String(state.carbide);
-  byId('carbide-note').textContent = '散步時可順手收集';
+  byId('cannon-fired-count').textContent = String(state.fired);
+  const ready = cannonReady();
+  byId('carbide-note').textContent = ready ? '可以搭火箭飛往竹筒炮島' : '集滿 10 個即可搭火箭';
+  const button = byId('cannon');
+  button.classList.toggle('is-ready',ready);
+  button.setAttribute('aria-disabled',String(!ready));
 }
 function gainCarbide(amount, message){
   state.carbide += amount;
@@ -93,6 +102,8 @@ const cannonMessage = byId('cannon-message');
 const ignite = byId('cannon-ignite');
 const leave = cannonDialog.querySelector('form button');
 const soundButton = byId('game-sound');
+const music = byId('island-music');
+music.volume = .28;
 const IGNITION_MS = 650;
 let audio;
 let firing = false;
@@ -100,28 +111,98 @@ let firing = false;
 function updateSound(){
   soundButton.textContent = state.sound ? '🔊' : '🔇';
   soundButton.setAttribute('aria-pressed', String(state.sound));
+  soundButton.title = state.sound ? '關閉音樂與音效' : '開啟音樂與音效';
+  syncMusic();
+}
+
+function syncMusic(){
+  if(state.sound && !document.hidden){
+    if(music.paused) music.play().catch(() => {});
+  }else if(!music.paused){
+    music.pause();
+  }
+}
+
+document.addEventListener('visibilitychange',syncMusic);
+for(const type of ['click','keydown']){
+  document.addEventListener(type, event => {
+    if(event.target.closest?.('#game-sound')) return;
+    syncMusic();
+  },true);
 }
 
 soundButton.onclick = () => {
   state.sound = !state.sound;
+  state.soundChosen = true;
   save();
   updateSound();
 };
 updateSound();
 
 function openCannonIsland(){
-  const ready = hooks.canCelebrate();
+  const ready = cannonReady();
   cannonScene.classList.remove('igniting', 'fired');
-  cannonMessage.textContent = ready ? '準備好了就點火。' : '拼好七片迎賓圖後，就能參加慶典。';
+  cannonMessage.textContent = ready ? '點火會使用 10 個電土。' : '集滿 10 個電土才能點火。';
   ignite.disabled = !ready;
   cannonDialog.showModal();
 }
-function boom(){
+function soundContext(){
+  if(!state.sound) return;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if(!Audio) return;
   try {
-    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    audio ??= new Audio();
     if(audio.state === 'suspended') audio.resume().catch(() => {});
+    return audio;
+  } catch {}
+}
+
+function orangePop(){
+  const context = soundContext();
+  if(!context) return;
+  const now = context.currentTime;
+  const length = Math.round(context.sampleRate * .072);
+  const buffer = context.createBuffer(1,length,context.sampleRate);
+  const data = buffer.getChannelData(0);
+  for(let i = 0; i < length; i++){
+    const t = i / context.sampleRate;
+    data[i] = (.65*(Math.random()*2-1)+.35*Math.sin(2*Math.PI*(780*t-4400*t*t)))*Math.exp(-78*t);
+  }
+  const source = context.createBufferSource();
+  const filter = context.createBiquadFilter();
+  const volume = context.createGain();
+  source.buffer = buffer;
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(3200,now);
+  volume.gain.setValueAtTime(.24,now);
+  source.connect(filter).connect(volume).connect(context.destination);
+  source.start(now);
+}
+
+hooks.playShopMatch = () => {
+  const context = soundContext();
+  if(!context) return;
+  const start = context.currentTime;
+  [523.25,659.25,783.99].forEach((frequency,index) => {
+    const at = start + index*.085;
+    const tone = context.createOscillator();
+    const volume = context.createGain();
+    tone.type = 'sine';
+    tone.frequency.setValueAtTime(frequency,at);
+    volume.gain.setValueAtTime(.001,at);
+    volume.gain.exponentialRampToValueAtTime(.13,at+.02);
+    volume.gain.exponentialRampToValueAtTime(.001,at+.28);
+    tone.connect(volume).connect(context.destination);
+    tone.start(at);
+    tone.stop(at+.29);
+  });
+};
+
+function boom(){
+  if(!soundContext()) return;
+  try {
     const now = audio.currentTime + IGNITION_MS / 1000;
-    const length = audio.sampleRate * 1.2;
+    const length = Math.round(audio.sampleRate * .95);
     const buffer = audio.createBuffer(1, length, audio.sampleRate);
     const data = buffer.getChannelData(0);
     for(let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 3);
@@ -130,20 +211,20 @@ function boom(){
     const filter = audio.createBiquadFilter();
     filter.type = 'lowpass'; filter.frequency.setValueAtTime(1800, now); filter.frequency.exponentialRampToValueAtTime(140, now + 1);
     const gain = audio.createGain();
-    gain.gain.setValueAtTime(.9, now); gain.gain.exponentialRampToValueAtTime(.001, now + 1.2);
+    gain.gain.setValueAtTime(.55, now); gain.gain.exponentialRampToValueAtTime(.001, now + .95);
     noise.connect(filter).connect(gain).connect(audio.destination);
     const thump = audio.createOscillator();
     const thumpGain = audio.createGain();
-    thump.frequency.setValueAtTime(110, now); thump.frequency.exponentialRampToValueAtTime(38, now + .45);
-    thumpGain.gain.setValueAtTime(.8, now); thumpGain.gain.exponentialRampToValueAtTime(.001, now + .5);
+    thump.frequency.setValueAtTime(122, now); thump.frequency.exponentialRampToValueAtTime(46, now + .32);
+    thumpGain.gain.setValueAtTime(.55, now); thumpGain.gain.exponentialRampToValueAtTime(.001, now + .5);
     thump.connect(thumpGain).connect(audio.destination);
     noise.start(now); thump.start(now); thump.stop(now + .55);
   } catch {}
 }
 hooks.launchCannon = byId('cannon').onclick = () => {
   if(!active() || crossing) return;
-  if(!hooks.canCelebrate()){
-    byId('status').textContent = '拼好七片迎賓圖，就能搭火箭參加慶典。';
+  if(!cannonReady()){
+    byId('status').textContent = '還差 ' + (CANNON_COST - state.carbide) + ' 個電土，就能飛往竹筒炮島。';
     return;
   }
   if(islandAt(player.x, player.y) === cannonIsland) goTo(cannonIsland);
@@ -155,19 +236,27 @@ cannonDialog.addEventListener('cancel', event => {
 });
 
 ignite.onclick = () => {
-  if(!cannonDialog.open || firing || !hooks.canCelebrate()) return;
+  if(!cannonDialog.open || firing) return;
+  state = loadState() ?? state;
+  if(!cannonReady()){
+    ignite.disabled = true;
+    cannonMessage.textContent = '集滿 10 個電土才能點火。';
+    updateCarbide();
+    return;
+  }
   firing = true;
   ignite.disabled = true;
   leave.disabled = true;
+  state.carbide -= CANNON_COST;
   state.fired += 1;
   save();
   updateCarbide();
   cannonScene.classList.add('igniting');
   cannonMessage.textContent = '點火中…';
-  if(state.sound) boom();
+  boom();
   setTimeout(() => {
     cannonScene.classList.replace('igniting', 'fired');
-    cannonMessage.textContent = '碰！這是你放的第 ' + state.fired + ' 炮。';
+    cannonMessage.textContent = 'Boom！這是你放的第 ' + state.fired + ' 炮。';
     byId('status').textContent = '竹筒炮島・發射成功！';
     firing = false;
     leave.disabled = false;
@@ -286,6 +375,7 @@ function spawnFruit(){
     fruit.onclick = () => {
       if(!game || fruit.classList.contains('picked') || fruit.classList.contains('gone')) return;
       fruit.classList.add('picked');
+      orangePop();
       const points = kinds[kind].points;
       game.score = Math.max(0, game.score + points);
       if(points < 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches){

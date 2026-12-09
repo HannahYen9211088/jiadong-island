@@ -42,7 +42,7 @@ let walk = 0;
 const keys = new Set();
 const buttons = [];
 // 給其他玩法（orchard.js）接上的掛勾
-const hooks = {objects:()=>[], openPlace:()=>false, clue:()=>{}, rewardShopRound:()=>{}, accountId:()=>null, saveCharacter:async()=>true, onlineObjects:()=>[], onlineFrame:()=>{}, refreshRankings:()=>{}, submitResult:async()=>false, canCelebrate:()=>false, launchCannon:()=>{}, step:()=>{}};
+const hooks = {objects:()=>[], openPlace:()=>false, clue:()=>{}, rewardShopRound:()=>{}, playShopMatch:()=>{}, accountId:()=>null, saveCharacter:async()=>true, onlineObjects:()=>[], onlineFrame:()=>{}, refreshRankings:()=>{}, submitResult:async()=>false, launchCannon:()=>{}, step:()=>{}};
 
 function persist(){
   if(!hooks.accountId()) saved.profile=profile;

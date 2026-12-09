@@ -232,7 +232,10 @@ function collect(index){
   saveBoard();
   render();
   const tray = shelves.children[start / shelfSize];
-  if(matched) tray.classList.add('shop-shelf-packed');
+  if(matched){
+    tray.classList.add('shop-shelf-packed');
+    hooks.playShopMatch();
+  }
   animateTransfer(before,sprite,matched ? tray : slotButton(target));
   if(!slots.some(Boolean)){
     stopTimer();

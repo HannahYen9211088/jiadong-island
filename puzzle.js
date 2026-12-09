@@ -38,12 +38,10 @@ function savePuzzle(){
   } catch {}
 }
 
-hooks.canCelebrate = () => placed.size === clues.length;
+const puzzleComplete = () => placed.size === clues.length;
 
 function updateJournalButton(){
   byId('journal-open').textContent = '我的旅遊拼圖 '+pieces.size+'／'+clues.length;
-  byId('cannon').hidden = !hooks.canCelebrate();
-  byId('cannon').textContent = '前往迎賓慶典';
 }
 updateJournalButton();
 
@@ -93,9 +91,9 @@ function paintPiece(button, index){
 function renderPuzzle(){
   board.replaceChildren();
   tray.replaceChildren();
-  board.classList.toggle('complete', hooks.canCelebrate());
-  byId('puzzle-ending').hidden = !hooks.canCelebrate();
-  byId('puzzle-instructions').textContent = hooks.canCelebrate()
+  board.classList.toggle('complete', puzzleComplete());
+  byId('puzzle-ending').hidden = !puzzleComplete();
+  byId('puzzle-instructions').textContent = puzzleComplete()
     ? '七片地方記憶，拼成一幅完整的迎賓圖。'
     : '先選一片拼圖，再選圖板上的位置。';
 
@@ -118,7 +116,7 @@ function renderPuzzle(){
       savePuzzle();
       updateJournalButton();
       renderPuzzle();
-      feedback.textContent = hooks.canCelebrate() ? '完成！回到地圖就能前往迎賓慶典。' : '拼好了 '+placed.size+'／'+clues.length+' 片。';
+      feedback.textContent = puzzleComplete() ? '完成！你的茄苳島迎賓圖拼好了。' : '拼好了 '+placed.size+'／'+clues.length+' 片。';
       (tray.querySelector('button') || feedback).focus();
     };
     board.append(slot);
