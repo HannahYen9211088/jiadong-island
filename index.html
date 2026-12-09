@@ -3,11 +3,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#62cde9">
-<title>茄苳島｜社區散步</title>
+<title>茄苳島｜七片地方記憶</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
-<link rel="stylesheet" href="style.css?v=20261209-cannon">
+<link rel="stylesheet" href="style.css?v=memory">
 <body>
 <section class="world" aria-label="茄苳島地圖">
   <div class="map" id="map"><canvas id="world" width="1350" height="1080" aria-label="茄苳島步行地圖"></canvas></div>
@@ -16,11 +16,11 @@
 
 <header class="hud">
   <div class="hud-left">
-    <div class="hud-card brand"><span class="badge" aria-hidden="true">茄</span><div><h1>茄苳島</h1><p>從活動中心出發，走遍八座島。</p></div></div>
+    <div class="hud-card brand"><span class="badge" aria-hidden="true">茄</span><div><h1>茄苳島</h1><p>七個景點，一幅地方記憶。</p></div></div>
     <section class="hud-card player" id="explore" hidden aria-label="散步進度">
       <h2 id="welcome" tabindex="-1"></h2>
       <div class="progress-row"><span class="pill" id="count"></span><span class="xp" aria-hidden="true"><i id="progress"></i></span></div>
-      <div class="carbide-row" id="carbide-card"><img src="img/carbide.png" alt="" width="26" height="25"><span>電土 <b id="carbide-count">0／10</b></span><span class="xp" aria-hidden="true"><i id="carbide-bar"></i></span></div>
+      <div class="carbide-row" id="carbide-card"><img src="img/carbide.png" alt="" width="26" height="25"><span>電土 <b id="carbide-count">0</b></span></div>
       <small class="carbide-note" id="carbide-note"></small>
     </section>
   </div>
@@ -28,7 +28,7 @@
 </header>
 
 <nav class="dock" aria-label="景點與視角">
-  <div class="side"><button type="button" class="btn cannon-btn" id="cannon" hidden>我要發射竹筒炮</button><button type="button" class="round-btn" id="edit" title="更換造型" aria-label="更換造型">👕</button></div>
+  <div class="side"><button class="btn" id="journal-open" type="button">旅人手札</button><button type="button" class="btn cannon-btn" id="cannon" hidden>我要發射竹筒炮</button><button type="button" class="round-btn" id="edit" title="更換造型" aria-label="更換造型">👕</button></div>
   <div class="spots" id="spots" aria-label="景點清單"></div>
   <div class="camera" role="group" aria-label="地圖視角">
     <button type="button" class="round-btn" id="game-sound" aria-label="遊戲聲音" aria-pressed="false" title="切換遊戲聲音">🔇</button>
@@ -41,7 +41,7 @@
 
 <div class="setup-wrap" id="setup">
   <section class="card" aria-labelledby="setup-title">
-    <h2 id="setup-title">捏出你的角色</h2><p class="tagline">取個綽號，從活動中心主島開始散步。</p>
+    <h2 id="setup-title">捏出你的角色</h2><p class="tagline">慶典前夕，一場大風吹散了畫著茄苳島的迎賓圖。取個綽號，從活動中心出發，找回七片地方記憶。</p>
     <div class="preview"><canvas id="portrait" width="260" height="260" aria-label="角色即時預覽"></canvas></div>
     <form id="character">
       <div class="form-row"><label class="field" style="flex:2">綽號<input id="nickname" maxlength="16" placeholder="最多 16 字" required></label><label class="field">角色<select id="body"><option>男生</option><option>女生</option></select></label></div>
@@ -60,6 +60,12 @@
     <span class="category" id="category"></span>
     <p id="description"></p>
     <a id="source" target="_blank" rel="noopener">查看資料來源</a>
+    <div id="place-clue"><section class="memory-clue" id="memory-clue">
+  <h3 id="clue-title">景點線索</h3>
+  <p id="clue-question"></p>
+  <div id="clue-options" class="clue-options" role="group" aria-labelledby="clue-question"></div>
+  <p id="clue-result" role="status"></p>
+</section></div>
     <form method="dialog" class="dialogue-actions"><button class="btn">繼續散步</button></form>
   </div>
 </dialog>
@@ -70,6 +76,7 @@
       <span class="category">生態花果園</span>
       <p id="og-info"></p>
       <a id="og-source" target="_blank" rel="noopener">查看資料來源</a>
+      <div id="orchard-clue"></div>
       <ul class="og-rules">
         <li><i class="og-dot ripe"></i>橘子 +1</li><li><i class="og-dot gold"></i>金橘子 +3</li><li><i class="og-dot green"></i>青橘子 −1</li>
       </ul>
@@ -85,11 +92,29 @@
     <section id="og-result" hidden>
       <p class="og-big">得到 <b id="og-final">0</b> 分</p>
       <p class="og-hint" id="og-rank"></p>
-      <div class="og-reward"><img src="img/carbide.png" alt="電土" width="64" height="61"><div><b>獲得 1 個電土！</b><br>目前 <b id="og-have"></b>／10，<span id="og-reward-note"></span></div></div>
+      <div class="og-reward"><img src="img/carbide.png" alt="電土" width="64" height="61"><div><b>獲得 1 個電土！</b><br>目前 <b id="og-have"></b> 個，<span id="og-reward-note"></span></div></div>
       <h3>排行榜</h3>
       <ol class="og-board" id="og-board2"></ol>
       <div class="dialogue-actions"><button type="button" class="btn ghost" id="og-back">回島上散步</button><button type="button" class="btn" id="og-again">再玩一次</button></div>
     </section>
+  </div>
+</dialog>
+<dialog id="journal" class="puzzle-dialog" aria-labelledby="journal-title">
+  <div class="dialogue-box">
+    <h2 id="journal-title">旅人手札</h2>
+    <details id="field-story">
+      <summary>茄苳尋跡・一份來自地方的歡迎禮</summary>
+      <p>小旅人，歡迎來到茄苳。慶典前夕，一陣大風吹散了居民為你準備的迎賓圖。從活動中心出發，讀讀七個地方的故事，解開線索，把圖一片片找回來。</p>
+    </details>
+    <p id="puzzle-instructions">先選一片拼圖，再選圖板上的位置。</p>
+    <div id="puzzle-board" role="group" aria-label="拼圖圖板"></div>
+    <div id="puzzle-tray" role="group" aria-label="已收集的拼圖片"></div>
+    <p id="puzzle-feedback" role="status" tabindex="-1"></p>
+    <section id="puzzle-ending" hidden>
+      <h3>歡迎你，茄苳島的記憶守護者！</h3>
+      <p>你找回了廟埕、樹影與商店裡的故事。居民想用一聲竹筒炮向你道謝，也邀請你有一天親自走進茄苳社區，看看這幅圖裡的風景。</p>
+    </section>
+    <form method="dialog" class="dialogue-actions"><button class="btn">回到地圖</button></form>
   </div>
 </dialog>
 <dialog id="cannon-island" class="cannon-island" aria-labelledby="cannon-title">
@@ -107,7 +132,8 @@
     </div>
   </div>
 </dialog>
-<script src="island.js?v=20261209-cannon"></script>
-<script src="orchard.js?v=20261209-cannon"></script>
+<script src="island.js?v=memory"></script>
+<script src="orchard.js?v=memory"></script>
+<script src="puzzle.js?v=memory"></script>
 </body>
 </html>

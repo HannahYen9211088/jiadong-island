@@ -41,7 +41,7 @@ let walk = 0;
 const keys = new Set();
 const buttons = [];
 // 給其他玩法（orchard.js）接上的掛勾
-const hooks = {objects:()=>[], openPlace:()=>false, launchCannon:()=>{}, step:()=>{}};
+const hooks = {objects:()=>[], openPlace:()=>false, clue:()=>{}, canCelebrate:()=>false, launchCannon:()=>{}, step:()=>{}};
 
 function persist(){
   try {localStorage.setItem(storageKey,JSON.stringify({profile,visited:[...visited]}));} catch {}
@@ -120,8 +120,10 @@ function enterIsland(){
 }
 
 function updateCount(){
-  byId('count').textContent='已走訪 '+visited.size+'／'+places.length+' 個景點';
-  byId('progress').style.setProperty('--progress',visited.size/places.length*100+'%');
+  const landmarks=places.slice(0,-1);
+  const count=landmarks.filter(place=>visited.has(place.name)).length;
+  byId('count').textContent='走訪 '+count+'／'+landmarks.length+' 個景點';
+  byId('progress').style.setProperty('--progress',count/landmarks.length*100+'%');
   places.forEach((place,index)=>{
     buttons[index].classList.toggle('visited',visited.has(place.name));
     byId('spots').children[index].classList.toggle('visited',visited.has(place.name));
@@ -140,6 +142,7 @@ function openPlace(place){
   const source=byId('source');
   source.hidden=!place.source;
   if(place.source) source.href=place.source;
+  hooks.clue(place, byId('place-clue'));
   dialog.showModal();
 }
 
@@ -498,7 +501,7 @@ function drawBoat(c,x,y,scale){
   c.restore();
 }
 
-function drawWorld(now){
+function drawWorld(now, overview=false){
   const c=ctx;
   c.setTransform(1.5,0,0,1.5,0,0);
   const sea=c.createLinearGradient(0,0,860,720);
@@ -516,9 +519,9 @@ function drawWorld(now){
   const objects=[
     ...plants.map(p=>({...p,draw:(x,y)=>fatTree(c,x,y,p.size*camera.zoom,p.variant)})),
     ...places.map(p=>({...p,draw:()=>drawPlace(c,p)})),
-    ...hooks.objects(c,now)
+    ...(overview?[]:hooks.objects(c,now))
   ];
-  if(playing&&crossing?.mode!=='滑索'&&crossing?.mode!=='火箭') objects.push({...player,draw:(x,y)=>{
+  if(!overview&&playing&&crossing?.mode!=='滑索'&&crossing?.mode!=='火箭') objects.push({...player,draw:(x,y)=>{
     avatar(c,x,y,.76*camera.zoom,profile,facing,walk);
     c.font='13px Huninn,"PingFang TC","Noto Sans TC",sans-serif';c.textAlign='center';
     const width=c.measureText(profile.nickname).width+20;

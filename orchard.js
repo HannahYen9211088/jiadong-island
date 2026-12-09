@@ -4,7 +4,6 @@
 
 {
 const orchardKey = 'jiadong-island-orchard-v1';
-const CANNON_COST = 10;
 const GAME_SECONDS = 30;
 const BOARD_SIZE = 10;
 const kinds = {
@@ -35,11 +34,8 @@ const show = id => ['og-intro', 'og-play', 'og-result'].forEach(name => byId(nam
 
 /* ---------- 電土與竹筒砲的畫面 ---------- */
 function updateCarbide(){
-  byId('carbide-count').textContent = state.carbide + '／' + CANNON_COST;
-  byId('carbide-bar').style.setProperty('--progress', Math.min(1, state.carbide / CANNON_COST) * 100 + '%');
-  const ready = state.carbide >= CANNON_COST;
-  byId('cannon').hidden = !ready;
-  byId('carbide-note').textContent = ready ? '可以搭火箭去竹筒炮島了！' : '集滿 ' + CANNON_COST + ' 個可前往竹筒炮島';
+  byId('carbide-count').textContent = String(state.carbide);
+  byId('carbide-note').textContent = '散步時可順手收集';
 }
 function gainCarbide(amount, message){
   state.carbide += amount;
@@ -47,7 +43,7 @@ function gainCarbide(amount, message){
   updateCarbide();
   const card = byId('carbide-card');
   card.classList.remove('gain'); void card.offsetWidth; card.classList.add('gain');
-  if(message) byId('status').textContent = message + '（' + state.carbide + '／' + CANNON_COST + '）';
+  if(message) byId('status').textContent = message + '（' + String(state.carbide) + '）';
 }
 
 /* ---------- 島上隨機出現的電土 ---------- */
@@ -92,9 +88,9 @@ soundButton.onclick = () => {
 updateSound();
 
 function openCannonIsland(){
-  const ready = state.carbide >= CANNON_COST;
+  const ready = hooks.canCelebrate();
   cannonScene.classList.remove('igniting', 'fired');
-  cannonMessage.textContent = ready ? '準備好了就點火。' : '再集滿 10 個電土就能點火。';
+  cannonMessage.textContent = ready ? '準備好了就點火。' : '拼好七片迎賓圖後，就能參加慶典。';
   ignite.disabled = !ready;
   cannonDialog.showModal();
 }
@@ -124,8 +120,8 @@ function boom(){
 }
 hooks.launchCannon = byId('cannon').onclick = () => {
   if(!active() || crossing) return;
-  if(state.carbide < CANNON_COST){
-    byId('status').textContent = '集滿 10 個電土，就能搭火箭前往竹筒炮島。';
+  if(!hooks.canCelebrate()){
+    byId('status').textContent = '拼好七片迎賓圖，就能搭火箭參加慶典。';
     return;
   }
   if(islandAt(player.x, player.y) === cannonIsland) goTo(cannonIsland);
@@ -137,11 +133,10 @@ cannonDialog.addEventListener('cancel', event => {
 });
 
 ignite.onclick = () => {
-  if(!cannonDialog.open || firing || state.carbide < CANNON_COST) return;
+  if(!cannonDialog.open || firing || !hooks.canCelebrate()) return;
   firing = true;
   ignite.disabled = true;
   leave.disabled = true;
-  state.carbide -= CANNON_COST;
   state.fired += 1;
   save();
   updateCarbide();
@@ -220,6 +215,7 @@ hooks.openPlace = place => {
   if(place === cannonIsland){openCannonIsland();return true;}
   if(place.name !== '劍門') return false;
   byId('og-info').textContent = place.info;
+  hooks.clue(place, byId('orchard-clue'));
   const source = byId('og-source');
   source.hidden = !place.source;
   if(place.source) source.href = place.source;
@@ -322,7 +318,7 @@ function finishGame(){
   byId('og-final').textContent = score;
   byId('og-rank').textContent = rank >= 0 ? '登上排行榜第 ' + (rank + 1) + ' 名！' : '這次沒擠進前 ' + BOARD_SIZE + ' 名，再挑戰一次吧。';
   byId('og-have').textContent = state.carbide;
-  byId('og-reward-note').textContent = state.carbide >= CANNON_COST ? '電土夠了，回地圖搭火箭去竹筒炮島吧！' : '再收集 ' + (CANNON_COST - state.carbide) + ' 個就能前往竹筒炮島。';
+  byId('og-reward-note').textContent = '拼圖線索在劍門的景點故事裡。';
   renderBoard(byId('og-board2'), entry);
   show('og-result');
   byId('og-again').focus();

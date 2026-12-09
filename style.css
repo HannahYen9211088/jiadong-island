@@ -257,3 +257,24 @@ dialog .og-hint{font-size:14px;color:var(--ink-soft);line-height:1.5}
 .cannon-island p{margin:10px 0 0}
 #game-sound[aria-pressed="true"]{background:#eaf6e4}
 .pin[data-art="cannon"]{background:#fff0a1}
+
+#journal-open{pointer-events:auto;background:#fff1be;white-space:nowrap;font-size:13px}
+.memory-clue{margin-top:12px;padding:12px;background:#f1ecd7;border-radius:16px}
+.memory-clue h3,.puzzle-dialog h3{margin:0;color:var(--mint-dark)}
+.memory-clue p{font-size:.92rem}
+.clue-options{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.clue-options .btn{font-size:.86rem}
+#clue-result:empty{display:none}
+dialog.puzzle-dialog{width:min(600px,calc(100vw - 24px));margin:auto;max-height:calc(100dvh - 24px);overflow:auto;border-radius:24px}
+.puzzle-dialog .dialogue-box{padding:16px;border-radius:24px}
+.puzzle-dialog details{margin:8px 0;padding:8px 10px;background:#f1ecd7;border-radius:12px}
+.puzzle-dialog summary{cursor:pointer}
+#puzzle-instructions,#puzzle-feedback{font-size:.88rem;margin:6px 0}
+#puzzle-board{display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:1fr 1fr;aspect-ratio:1.25;max-width:min(100%,50dvh);margin:auto;border-radius:12px;overflow:hidden;background:#b6e8f4}
+.puzzle-slot{min-width:0;border:1px dashed #5b8d96;background-color:#b6e8f4;background-repeat:no-repeat;color:#315f68}
+.puzzle-slot:disabled{cursor:default}
+#puzzle-board.complete .puzzle-slot{border:0}
+#puzzle-tray{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}
+.puzzle-tile{flex:0 0 52px;height:42px;border:2px solid #fbf7e9;border-radius:6px;background-repeat:no-repeat;box-shadow:0 2px 5px #0003}
+.puzzle-tile[aria-pressed="true"]{border-color:#704f27;box-shadow:0 0 0 2px var(--sun)}
+#puzzle-ending{padding:10px 14px;background:#fff1be;border-radius:14px}
