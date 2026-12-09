@@ -286,3 +286,68 @@ dialog.puzzle-dialog{width:min(600px,calc(100vw - 24px));margin:auto;max-height:
 .landmark-story p{font-size:.95rem}
 .landmark-story a+a{margin-left:8px}
 #grape-story ul{padding-left:1.25rem}
+
+/* 手繪景點與紙本手札 */
+:root{
+  --ink:#493629;--ink-soft:#6a5340;--paper:#fff4dc;--paper-2:#f4e7c9;--line:#dbc099;
+  --mint:#a9c965;--mint-dark:#496133;--sun:#ffcb68;--sun-dark:#ad723b;--coral:#e68979;--sky:#9bcedb;
+  --shadow:0 3px 0 #634530,0 6px 12px #5c422233;
+}
+body{background:#91cddd}
+.brand,.player,.transport-key,.help,.spot,.round-btn,.card,.dialogue-box{border:2px solid #604333}
+.brand{background:#f8e4b4;box-shadow:var(--shadow)}
+.brand h1{color:var(--ink);font-weight:700}
+.badge{background:#b7523d;color:#fff4cf;border:1px solid #604333;box-shadow:0 2px 0 #604333}
+.pill{background:#dce9b5;color:#324821}
+.tag{background:#fff1d5;color:#554334}
+.pin{border:1.5px solid #624532;background:#fff4dc;box-shadow:0 2px 0 #624532}
+.pin.visited,.spot.visited{background:#e3ecc5;color:#3a502a}
+.pin.visited::before,.spot.visited::after{background:#527044;color:#fff8e7}
+.pin[data-art=shop]{--pin:#58966c}
+.spot,.round-btn,.btn{color:var(--ink)}
+.spot{border-radius:12px;box-shadow:0 2px 0 #634530;background:#fff4dc}
+.spots{padding:7px 3px 9px}
+.btn{border:1.5px solid #624532;border-radius:14px;box-shadow:0 3px 0 #956038;white-space:normal;text-align:center}
+.btn.ghost{background:#fffaf0;box-shadow:0 3px 0 #d2ac80}
+.btn:disabled{opacity:.57;cursor:default}
+#journal-open{background:#f3a99b}
+#cannon{background:#dadf8b}
+#dialog,.orchard,.cannon-island,.puzzle-dialog{width:min(640px,calc(100vw - 20px))}
+.dialogue-box,.card{background:linear-gradient(150deg,#fff8e7,#f9ebcc)}
+.dialogue-box{border-radius:24px}
+#dialog .dialogue-box{border-radius:24px}
+#dialog .dialogue-name,.orchard .dialogue-name{background:#f9c166;border:1.5px solid #654638;transform:none;font-weight:700;color:#473025}
+.category{background:#e3edc4;color:#3d5830}
+.story-art{margin:12px 0;border:2px solid #634635;border-radius:15px;overflow:hidden;background:#eed9b7}
+.story-art img{display:block;width:100%;height:auto;max-height:48dvh;object-fit:contain}
+.landmark-story .story-art:nth-child(2) img{max-height:33dvh}
+.memory-clue,.puzzle-dialog details{border:1px solid #ab895d;background:#f6e8c6}
+.memory-clue h3,.landmark-story h3{color:#4c6133}
+#puzzle-board{border:2px solid #624532;background:#a9d5dc}
+.puzzle-slot{background-color:#c4e0e3;border-color:#67888c}
+.og-tree{
+  aspect-ratio:3/2;
+  background:linear-gradient(#f9e5be40,#f9e5be40),url("img/orange-grove.jpg") center/cover;
+  border:2px solid #634635;
+}
+.og-fruit{border:3px solid #57382a;box-shadow:0 0 0 2px #fff4ce,0 3px 0 2px #5e422b88}
+.og-fruit.gold{border-style:double;box-shadow:0 0 0 4px #fff0aa}
+.og-fruit.green{box-shadow:0 0 0 2px #e8f0be,0 3px 0 2px #5e422b88}
+.og-fruit::after{border:1px solid #4b4e2b}
+@media(max-width:560px){
+  .story-art img{max-height:36dvh}
+  .og-tree{aspect-ratio:1}
+  #journal-open{max-width:112px;padding-inline:8px}
+  .spot{width:64px}
+}
+
+.preview{
+  background:
+    radial-gradient(ellipse at 50% 85%,#d8b786 0 17%,transparent 18%),
+    radial-gradient(ellipse at 15% 102%,#bacb75 0 26%,transparent 27%),
+    radial-gradient(ellipse at 88% 105%,#abc074 0 25%,transparent 26%),
+    #f7e7c3;
+  border:1.5px solid #aa845e;
+}
+.preview::before{color:#bd624f}
+.preview::after{color:#68824e}

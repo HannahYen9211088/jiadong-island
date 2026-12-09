@@ -9,6 +9,7 @@ const landmarkStories = {
     ]
   },
   '杏林宮': {
+    illustrations: [['xinglin-temple', '居民在掛滿紅燈籠的杏林宮廟埕參拜', 1448, 1086]],
     address: '彰化縣大村鄉茄苳村茄苳路二段 153 號。',
     sections: [
       ['頭前厝與後壁厝', '茄苳村舊稱「茄苳林」。清代有來自福建漳州的吳姓先民在此開墾，地方聚落以杏林宮為界，東側稱「頭前厝」，西側稱「後壁厝」。'],
@@ -35,6 +36,7 @@ const landmarkStories = {
     links: [['農業部食農教育資訊', 'https://fae.moa.gov.tw/theme_data.php?id=335&theme=field']]
   },
   '夫妻樹': {
+    illustrations: [['twin-trees', '茂密的老茄苳樹下擺著木椅', 1448, 1086]],
     address: '福林宮前庭園，彰化縣大村鄉茄苳村茄苳路二段 241 號。',
     sections: [
       ['從校園到廟前', '兩株並肩而立的百年老茄苳樹，原本長在大村國小。校方規劃興建圖書館時，需要為老樹另找地方。'],
@@ -42,6 +44,7 @@ const landmarkStories = {
     ]
   },
   '再發商店': {
+    illustrations: [['shop-front', '掛著木招牌與綠色遮雨棚的再發商店門口', 1536, 1024], ['shop-counter', '柑仔店櫃檯上的算盤與裝在袋子裡的雞蛋', 1199, 1312]],
     address: '彰化縣大村鄉茄苳村茄苳路二段 138 號。',
     sections: [
       ['庄內的柑仔店', '再發商店創立於 1981 年。超商還不普及時，鄉親會來買食品飲料、日常百貨、菸酒和五金雜貨，也會在店裡聊聊近況。'],
@@ -65,6 +68,14 @@ function renderLandmarkStory(place, target){
   if(!story){
     target.textContent = place.info;
     return;
+  }
+  for(const [file, alt, width, height] of story.illustrations ?? []){
+    const frame = document.createElement('figure');
+    frame.className = 'story-art';
+    const illustration = document.createElement('img');
+    Object.assign(illustration, {src:'img/'+file+'.jpg', alt, width, height, loading:'lazy'});
+    frame.append(illustration);
+    target.append(frame);
   }
   const address = document.createElement('p');
   address.className = 'landmark-address';

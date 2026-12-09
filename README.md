@@ -4,6 +4,8 @@
 
 [開啟茄苳島官網](https://hannahyen9211088.github.io/jiadong-island/)
 
+提供的手繪插圖用在景點故事卡、橘園小遊戲與竹筒炮島，地圖及介面也採用同一套色彩。
+
 ## 本機預覽
 
 在儲存庫根目錄執行 `python3 -m http.server 8000`，再用瀏覽器開啟 `http://localhost:8000`。網站使用 HTML、CSS 和原生 JavaScript，無需安裝套件。
