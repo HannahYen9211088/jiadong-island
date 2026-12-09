@@ -266,8 +266,8 @@ function popText(fruit, text, bad){
 }
 function spawnFruit(){
   if(!game || game.left <= 0) return;
-  const fruits = tree.querySelectorAll('.og-fruit:not(.picked)');
-  if(fruits.length < 6){
+  const fruits = tree.querySelectorAll('.og-fruit:not(.picked):not(.gone)');
+  if(fruits.length < 8){
     const kind = pickKind();
     const fruit = document.createElement('button');
     fruit.type = 'button';
@@ -281,9 +281,9 @@ function spawnFruit(){
     } while(tries++ < 12 && [...fruits].some(f => Math.hypot(parseFloat(f.style.left) - x, parseFloat(f.style.top) - y) < 10));
     fruit.style.left = x + '%';
     fruit.style.top = y + '%';
-    const life = 1700 - (GAME_SECONDS - game.left) * 18;
+    const life = 1380 - (GAME_SECONDS - game.left) * 14;
     fruit.onclick = () => {
-      if(!game || fruit.classList.contains('picked')) return;
+      if(!game || fruit.classList.contains('picked') || fruit.classList.contains('gone')) return;
       fruit.classList.add('picked');
       const points = kinds[kind].points;
       game.score = Math.max(0, game.score + points);
@@ -294,7 +294,7 @@ function spawnFruit(){
     tree.append(fruit);
     setTimeout(() => { if(!fruit.classList.contains('picked')){ fruit.classList.add('gone'); setTimeout(() => fruit.remove(), 300); } }, life);
   }
-  game.spawn = setTimeout(spawnFruit, Math.max(260, 480 - (GAME_SECONDS - game.left) * 7));
+  game.spawn = setTimeout(spawnFruit, Math.max(185, 350 - (GAME_SECONDS - game.left) * 6));
 }
 function stopGame(){
   if(!game) return;

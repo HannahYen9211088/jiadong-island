@@ -327,7 +327,7 @@ body{background:#91cddd}
 .puzzle-slot{background-color:#c4e0e3;border-color:#67888c}
 .og-tree{
   aspect-ratio:3/2;
-  background:linear-gradient(#f9e5be40,#f9e5be40),url("img/orange-grove.jpg") center/cover;
+  background:linear-gradient(#f9e5be40,#f9e5be40),url("img/orchard-fast-background.jpg") center/cover;
   border:2px solid #634635;
 }
 .og-fruit{border:3px solid #57382a;box-shadow:0 0 0 2px #fff4ce,0 3px 0 2px #5e422b88}
@@ -337,7 +337,7 @@ body{background:#91cddd}
 @media(max-width:560px){
   .story-art img{max-height:36dvh}
   .og-tree{aspect-ratio:1}
-  #journal-open{max-width:112px;padding-inline:8px}
+  #journal-open{max-width:122px;padding-inline:8px;white-space:normal}
   .spot{width:64px}
 }
 
@@ -444,3 +444,9 @@ body{background:#91cddd}
   .shop-shelves{grid-template-columns:repeat(6,minmax(0,1fr))}
   .shop-sorting-shelf{grid-column:span 3}
 }
+
+.online-card{gap:6px;padding:5px 10px;min-height:30px;border:1.5px solid #604333;font-size:12px;white-space:nowrap}
+.online-dot{width:7px;height:7px;flex:none;border-radius:50%;background:#a58973}
+.online-connected .online-dot{background:#568634}
+#online-count{font-variant-numeric:tabular-nums}
+@media(max-width:560px){.online-card{font-size:11px;min-height:26px;padding:3px 8px}}

@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
-<link rel="stylesheet" href="style.css?v=shop-tap">
+<link rel="stylesheet" href="style.css?v=orchard-presence">
 <body>
 <section class="world" aria-label="茄苳島地圖">
   <div class="map" id="map"><canvas id="world" width="1350" height="1080" aria-label="茄苳島步行地圖"></canvas></div>
@@ -24,11 +24,11 @@
       <small class="carbide-note" id="carbide-note"></small>
     </section>
   </div>
-  <div class="hud-right"><div class="hud-card transport-key" aria-label="交通圖例"><span>木橋</span><span>滑索</span></div><p class="hud-card help">拖曳旋轉・滾輪縮放<br>點島嶼前往・方向鍵在島上散步</p></div>
+  <div class="hud-right"><div class="hud-card online-card" id="online-card" data-url="https://qhdtmfdokbqcnsepfedz.supabase.co" data-key="sb_publishable_InAyEhupyDUMqv5c5euKNQ_nzdLj7Ae"><span class="online-dot" aria-hidden="true"></span><span>目前在線 <strong id="online-count">—</strong></span></div><div class="hud-card transport-key" aria-label="交通圖例"><span>木橋</span><span>滑索</span></div><p class="hud-card help">拖曳旋轉・滾輪縮放<br>點島嶼前往・方向鍵在島上散步</p></div>
 </header>
 
 <nav class="dock" aria-label="景點與視角">
-  <div class="side"><button class="btn" id="journal-open" type="button">旅人手札</button><button type="button" class="btn cannon-btn" id="cannon" hidden>我要發射竹筒炮</button><button type="button" class="round-btn" id="edit" title="更換造型" aria-label="更換造型">👕</button></div>
+  <div class="side"><button class="btn" id="journal-open" type="button">我的旅遊拼圖</button><button type="button" class="btn cannon-btn" id="cannon" hidden>我要發射竹筒炮</button><button type="button" class="round-btn" id="edit" title="更換造型" aria-label="更換造型">👕</button></div>
   <div class="spots" id="spots" aria-label="景點清單"></div>
   <div class="camera" role="group" aria-label="地圖視角">
     <button type="button" class="round-btn" id="game-sound" aria-label="遊戲聲音" aria-pressed="false" title="切換遊戲聲音">🔇</button>
@@ -130,7 +130,7 @@
 </dialog>
 <dialog id="journal" class="puzzle-dialog" aria-labelledby="journal-title">
   <div class="dialogue-box">
-    <h2 id="journal-title">旅人手札</h2>
+    <h2 id="journal-title">我的旅遊拼圖</h2>
     <details id="field-story">
       <summary>茄苳尋跡・一份來自地方的歡迎禮</summary>
       <p>小旅人，歡迎來到茄苳。慶典前夕，一陣大風吹散了居民為你準備的迎賓圖。從活動中心出發，讀讀七個地方的故事，解開線索，把圖一片片找回來。</p>
@@ -171,10 +171,11 @@
     </div>
   </div>
 </dialog>
-<script src="landmarks.js?v=shop-tap"></script>
-<script src="island.js?v=shop-tap"></script>
-<script src="orchard.js?v=shop-tap"></script>
-<script src="puzzle.js?v=shop-tap"></script>
-<script src="shop-sort.js?v=shop-tap"></script>
+<script src="landmarks.js?v=orchard-presence"></script>
+<script src="island.js?v=orchard-presence"></script>
+<script src="orchard.js?v=orchard-presence"></script>
+<script src="puzzle.js?v=orchard-presence"></script>
+<script src="shop-sort.js?v=orchard-presence"></script>
+<script src="presence.js?v=orchard-presence"></script>
 </body>
 </html>

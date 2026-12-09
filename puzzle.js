@@ -41,7 +41,7 @@ function savePuzzle(){
 hooks.canCelebrate = () => placed.size === clues.length;
 
 function updateJournalButton(){
-  byId('journal-open').textContent = '旅人手札 '+pieces.size+'／'+clues.length;
+  byId('journal-open').textContent = '我的旅遊拼圖 '+pieces.size+'／'+clues.length;
   byId('cannon').hidden = !hooks.canCelebrate();
   byId('cannon').textContent = '前往迎賓慶典';
 }
@@ -72,7 +72,7 @@ hooks.clue = (place, host) => {
       savePuzzle();
       updateJournalButton();
       result.textContent = pieces.size === clues.length
-        ? '七片都找到了！回到地圖，打開旅人手札拼圖。'
+        ? '七片都找到了！回到地圖，打開「我的旅遊拼圖」。'
         : '找到「'+place.name+'」的拼圖片！';
       result.tabIndex = -1;
       result.focus();

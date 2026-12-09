@@ -45,7 +45,7 @@ const landmarkStories = {
     links: [['農業部食農教育資訊', 'https://fae.moa.gov.tw/theme_data.php?id=335&theme=field']]
   },
   '夫妻樹': {
-    illustrations: [['twin-trees', '茂密的老茄苳樹下擺著木椅', 1448, 1086]],
+    illustrations: [['twin-trees-garden', '兩棵茄苳老樹並立在庭園裡，旁邊有涼亭和水池', 1448, 1086]],
     address: '福林宮前庭園，彰化縣大村鄉茄苳村茄苳路二段 241 號。',
     sections: [
       ['從校園到廟前', '兩株並肩而立的百年老茄苳樹，原本長在大村國小。校方規劃興建圖書館時，需要為老樹另找地方。'],
