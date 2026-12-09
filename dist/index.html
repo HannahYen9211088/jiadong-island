@@ -16,20 +16,21 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:22px;margin-top:
 dialog{width:min(460px,calc(100% - 36px));border:3px solid #e1d1fc;border-radius:24px;padding:24px;background:var(--cream);color:#253d67;box-shadow:0 8px 0 #8063b8,0 16px 65px #15365865}dialog::backdrop{background:#1b508094}dialog h2{margin:7px 0;font-weight:900}dialog p{line-height:1.72}dialog a{color:#5234ae}dialog .secondary{margin-top:14px}.category{color:#6244b2;font-weight:850}footer{padding:14px 0 24px;color:#4e6987;font-size:13px}[hidden]{display:none!important}
 @media(max-width:1050px){header,main,footer{width:calc(100% - 36px)}main{grid-template-columns:minmax(0,1fr) 315px;gap:14px}.panel{padding:16px}}
 @media(max-width:760px){header,main,footer{width:calc(100% - 24px)}header{height:58px}header strong{font-size:19px}header strong span{width:31px;height:31px}header small{font-size:12px}main{grid-template-columns:1fr;margin-top:4px;gap:12px}.map{border-radius:19px}.panel{border-radius:19px}.legend{font-size:12px;gap:3px 12px}.pin{font-size:10px;padding:3px 5px;gap:3px;border-width:1px}.pin::before{width:6px;height:6px}.map .tag{font-size:10px}.camera button{width:32px;height:31px;font-size:18px}.camera button:last-child{font-size:11px}.title p{font-size:11px}}
+.transport-key{position:absolute;z-index:998;top:5%;right:4%;display:flex;gap:7px;color:#29517b;font-size:13px;font-weight:850}.transport-key span{display:flex;align-items:center;gap:5px;background:#ffffffb8;padding:5px 8px;border-radius:10px}.transport-key span::before{content:'';width:14px;height:5px;background:#ca8751;border-radius:4px}.transport-key span+span::before{background:#7657bd;height:3px}.travel-method{margin-left:auto;font-weight:750;color:#486487;background:#fffef3;padding:3px 7px;border-radius:7px;white-space:nowrap}.spot.visited::after{margin-left:0}.pin[data-transport="主島"]{background:#fff1b6;border-color:#fff1b6;--pin:#9158c4}.pin[data-transport="滑索"]{--pin:#8255be}@media(max-width:650px){.transport-key{font-size:10px;right:3%;gap:4px}.transport-key span{padding:4px 5px}.transport-key span::before{width:8px}}
 </style>
 <header><strong><span aria-hidden="true">茄</span> 茄苳島</strong><small>彰化大村・社區散步</small></header>
 <main>
 <section class="world" aria-label="茄苳島地圖">
-<div class="map" id="map"><canvas id="world" width="1350" height="1080" aria-label="茄苳島步行地圖"></canvas><div class="title"><h1>茄苳島</h1><p>在茄苳村，慢慢走。</p></div><div class="camera" role="group" aria-label="地圖視角"><button type="button" id="zoom-out" aria-label="縮小地圖">−</button><button type="button" id="zoom-in" aria-label="放大地圖">+</button><button type="button" id="reset-view">回到全島</button></div><span class="tag">遊戲地圖・景點位置為示意</span></div>
-<div class="legend"><span>拖曳旋轉 · 滾輪或按鈕縮放</span><span>點地面或用方向鍵走路 · 點景點前往</span></div>
+<div class="map" id="map"><canvas id="world" width="1350" height="1080" aria-label="茄苳島步行地圖"></canvas><div class="title"><h1>茄苳島</h1><p>從活動中心出發，走遍七座島。</p></div><div class="transport-key" aria-label="交通圖例"><span>木橋</span><span>滑索</span></div><div class="camera" role="group" aria-label="地圖視角"><button type="button" id="zoom-out" aria-label="縮小地圖">−</button><button type="button" id="zoom-in" aria-label="放大地圖">+</button><button type="button" id="reset-view">回到全島</button></div><span class="tag">景點位置為遊戲示意</span></div>
+<div class="legend"><span>拖曳旋轉 · 滾輪或按鈕縮放</span><span>點島嶼前往 · 方向鍵在島上散步</span></div>
 </section>
 <aside class="panel">
 <section id="setup">
-<h2 id="setup-title">捏出你的角色</h2><p class="sub">取個綽號，準備上島散步。</p>
+<h2 id="setup-title">捏出你的角色</h2><p class="sub">取個綽號，從活動中心主島開始散步。</p>
 <div class="preview"><canvas id="portrait" width="260" height="260" aria-label="角色即時預覽"></canvas></div>
 <form id="character"><div class="form-row"><label class="field" style="flex:2">綽號<input id="nickname" maxlength="16" placeholder="最多 16 字" required></label><label class="field">角色<select id="body"><option>男生</option><option>女生</option></select></label></div><div class="customize" id="customize"></div><p id="error" class="error" role="alert"></p><button class="primary" type="submit" id="enter">登上茄苳島</button><button class="secondary" type="button" id="cancel" hidden>取消更衣</button></form>
 </section>
-<section id="explore" hidden><h2 id="welcome" tabindex="-1"></h2><p class="sub">沿著島上的小路，走訪茄苳社區的景點。</p><div class="guide"><small id="count"></small><button type="button" class="secondary" id="edit">更換造型</button></div><div class="spots" id="spots"></div><p class="status" role="status" id="status"></p></section>
+<section id="explore" hidden><h2 id="welcome" tabindex="-1"></h2><p class="sub">點選景點，角色會經過主島，搭滑索或走木橋前往。</p><div class="guide"><small id="count"></small><button type="button" class="secondary" id="edit">更換造型</button></div><div class="spots" id="spots"></div><p class="status" role="status" id="status"></p></section>
 </aside>
 </main>
 <footer>綽號、造型和走訪紀錄儲存在目前的瀏覽器。</footer>
