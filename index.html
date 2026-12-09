@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
-<link rel="stylesheet" href="style.css?v=orchard-presence">
+<link rel="stylesheet" href="style.css?v=multiplayer">
 <body>
 <section class="world" aria-label="茄苳島地圖">
   <div class="map" id="map"><canvas id="world" width="1350" height="1080" aria-label="茄苳島步行地圖"></canvas></div>
@@ -24,7 +24,7 @@
       <small class="carbide-note" id="carbide-note"></small>
     </section>
   </div>
-  <div class="hud-right"><div class="hud-card online-card" id="online-card" data-url="https://qhdtmfdokbqcnsepfedz.supabase.co" data-key="sb_publishable_InAyEhupyDUMqv5c5euKNQ_nzdLj7Ae"><span class="online-dot" aria-hidden="true"></span><span>目前在線 <strong id="online-count">—</strong></span></div><div class="hud-card transport-key" aria-label="交通圖例"><span>木橋</span><span>滑索</span></div><p class="hud-card help">拖曳旋轉・滾輪縮放<br>點島嶼前往・方向鍵在島上散步</p></div>
+  <div class="hud-right"><button class="btn ghost account-trigger" id="account-open" type="button">登入帳號</button><button type="button" class="hud-card online-card" id="online-card" data-registration-key="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFoZHRtZmRva2JxY25zZXBmZWR6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MDUwMDAsImV4cCI6MjExMjM4MTAwMH0.u4NPs-M5jO6r3RJak_jsbr9LNbiexBBSAjS4CuEhSA0" data-url="https://qhdtmfdokbqcnsepfedz.supabase.co" data-key="sb_publishable_InAyEhupyDUMqv5c5euKNQ_nzdLj7Ae"><span class="online-dot" aria-hidden="true"></span><span>目前在線 <strong id="online-count">—</strong></span></button><div class="hud-card transport-key" aria-label="交通圖例"><span>木橋</span><span>滑索</span></div><p class="hud-card help">拖曳旋轉・滾輪縮放<br>點島嶼前往・方向鍵在島上散步</p></div>
 </header>
 
 <nav class="dock" aria-label="景點與視角">
@@ -42,6 +42,7 @@
 <div class="setup-wrap" id="setup">
   <section class="card" aria-labelledby="setup-title">
     <h2 id="setup-title">捏出你的角色</h2><p class="tagline">慶典前夕，一場大風吹散了畫著茄苳島的迎賓圖。取個綽號，從活動中心出發，找回七片地方記憶。</p>
+    <button class="btn ghost wide" id="account-setup-open" type="button">登入或註冊</button>
     <div class="preview"><canvas id="portrait" width="260" height="260" aria-label="角色即時預覽"></canvas></div>
     <form id="character">
       <div class="form-row"><label class="field" style="flex:2">綽號<input id="nickname" maxlength="16" placeholder="最多 16 字" required></label><label class="field">角色<select id="body"><option>男生</option><option>女生</option></select></label></div>
@@ -50,9 +51,41 @@
       <button class="btn wide big" type="submit" id="enter">登上茄苳島</button>
       <button class="btn ghost wide" type="button" id="cancel" hidden>取消更衣</button>
     </form>
-    <p class="fine">綽號、造型和走訪紀錄儲存在目前的瀏覽器。</p>
+    <p class="fine">登入後可儲存角色與提交排行榜成績。</p>
   </section>
 </div>
+
+<dialog id="account-dialog" class="network-dialog" aria-labelledby="account-title">
+  <div class="dialogue-box">
+    <h2 id="account-title">登入茄苳島</h2>
+    <form id="account-form">
+      <label class="field">登入姓名<input id="account-name" autocomplete="username" minlength="2" maxlength="32" required></label>
+      <label class="field">密碼<input id="account-password" type="password" autocomplete="current-password" minlength="8" maxlength="72" required></label>
+      <p class="fine">第一次來可直接註冊。登入姓名不會顯示給其他旅人，請記住你的密碼。</p>
+      <div class="dialogue-actions">
+        <button class="btn ghost" type="submit" value="register">註冊帳號</button>
+        <button class="btn" type="submit" value="login">登入</button>
+      </div>
+    </form>
+    <section id="account-card" hidden>
+      <div class="player-id">
+        <canvas id="identity-portrait" width="190" height="170" aria-label="遊戲角色肖像"></canvas>
+        <div><small>遊戲暱稱</small><h3 id="identity-nickname"></h3></div>
+      </div>
+      <button class="btn ghost" id="account-logout" type="button">登出</button>
+    </section>
+    <p id="account-status" role="status"></p>
+    <form method="dialog" class="dialogue-actions"><button class="btn ghost">關閉</button></form>
+  </div>
+</dialog>
+
+<dialog id="online-dialog" class="network-dialog" aria-labelledby="online-title">
+  <div class="dialogue-box">
+    <h2 id="online-title">島上旅人</h2>
+    <ul class="online-list" id="online-list"></ul>
+    <form method="dialog" class="dialogue-actions"><button class="btn ghost">回到地圖</button></form>
+  </div>
+</dialog>
 
 <dialog id="landmark-preview" aria-labelledby="landmark-preview-title">
   <div class="dialogue-box">
@@ -87,12 +120,15 @@
     <header class="shop-sort-header">
       <h2 id="shop-sort-title">再發商店・理貨時間</h2>
       <p id="shop-sort-count"></p>
+      <p id="shop-time">00:00.0</p>
     </header>
     <p class="shop-sort-hint">點一下貨架上的商品，它就會自動送到上方整理區。點錯了，在整理區連點那件商品兩下，它就會回到原本的貨架。同款湊滿三件會自動裝籃，清空後可獲得 1 個電土。</p>
     <p id="shop-sort-status" role="status" tabindex="-1"></p>
+    <details id="shop-ranking"><summary>理貨最快排行榜</summary><ol class="og-board" id="shop-online-board"></ol><p id="shop-submit-status" role="status"></p></details>
     <div id="shop-shelves" class="shop-shelves" role="group" aria-label="整理區與滿貨展示架"></div>
     <div class="dialogue-actions">
       <form method="dialog"><button class="btn ghost">回商店</button></form>
+      <button class="btn ghost" type="button" id="shop-ranked-start" hidden>開始計時新局</button>
       <button class="btn" type="button" id="shop-sort-again" hidden>再理一輪</button>
     </div>
   </div>
@@ -107,10 +143,10 @@
       <a id="og-source" target="_blank" rel="noopener">查看資料來源</a>
       <div id="orchard-clue"></div>
       <ul class="og-rules">
-        <li><i class="og-dot ripe"></i>橘子 +1</li><li><i class="og-dot gold"></i>金橘子 +3</li><li><i class="og-dot green"></i>青橘子 −1</li>
+        <li><i class="og-dot ripe"></i>橘子 +1</li><li><i class="og-dot gold"></i>金橘子 +3</li><li><i class="og-dot green"></i>青橘子 −5</li>
       </ul>
       <p class="og-hint">30 秒內點樹上的橘子，玩完一次就能得到 1 個電土。</p>
-      <h3>排行榜</h3>
+      <h3>即時排行榜</h3>
       <ol class="og-board" id="og-board"></ol>
       <div class="dialogue-actions"><button type="button" class="btn ghost" id="og-leave">回島上散步</button><button type="button" class="btn" id="og-start">開始摘橘子</button></div>
     </section>
@@ -122,8 +158,9 @@
       <p class="og-big">得到 <b id="og-final">0</b> 分</p>
       <p class="og-hint" id="og-rank"></p>
       <div class="og-reward"><img src="img/carbide.png" alt="電土" width="64" height="61"><div><b>獲得 1 個電土！</b><br>目前 <b id="og-have"></b> 個，<span id="og-reward-note"></span></div></div>
-      <h3>排行榜</h3>
+      <h3>即時排行榜</h3>
       <ol class="og-board" id="og-board2"></ol>
+      <p id="orange-submit-status" role="status"></p>
       <div class="dialogue-actions"><button type="button" class="btn ghost" id="og-back">回島上散步</button><button type="button" class="btn" id="og-again">再玩一次</button></div>
     </section>
   </div>
@@ -171,11 +208,11 @@
     </div>
   </div>
 </dialog>
-<script src="landmarks.js?v=orchard-presence"></script>
-<script src="island.js?v=orchard-presence"></script>
-<script src="orchard.js?v=orchard-presence"></script>
-<script src="puzzle.js?v=orchard-presence"></script>
-<script src="shop-sort.js?v=orchard-presence"></script>
-<script src="presence.js?v=orchard-presence"></script>
+<script src="landmarks.js?v=multiplayer"></script>
+<script src="island.js?v=multiplayer"></script>
+<script src="orchard.js?v=multiplayer"></script>
+<script src="puzzle.js?v=multiplayer"></script>
+<script src="shop-sort.js?v=multiplayer"></script>
+<script src="multiplayer.js?v=multiplayer"></script>
 </body>
 </html>

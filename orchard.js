@@ -9,7 +9,7 @@ const BOARD_SIZE = 10;
 const kinds = {
   ripe: {points: 1, label: '橘子', chance: .68},
   gold: {points: 3, label: '金橘子', chance: .12},
-  green: {points: -1, label: '青橘子', chance: .20}
+  green: {points: -5, label: '青橘子', chance: .20}
 };
 
 function loadState(){
@@ -242,6 +242,7 @@ hooks.openPlace = place => {
   source.hidden = !place.source;
   if(place.source) source.href = place.source;
   renderBoard(byId('og-board'));
+  hooks.refreshRankings();
   show('og-intro');
   orchard.showModal();
   byId('og-start').focus();
@@ -287,6 +288,13 @@ function spawnFruit(){
       fruit.classList.add('picked');
       const points = kinds[kind].points;
       game.score = Math.max(0, game.score + points);
+      if(points < 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+        game.shake?.cancel();
+        game.shake = tree.animate([
+          {transform:'translateX(0)'}, {transform:'translateX(-7px)'},
+          {transform:'translateX(6px)'}, {transform:'translateX(-4px)'}, {transform:'translateX(0)'}
+        ], {duration:230});
+      }
       byId('og-score').textContent = game.score;
       popText(fruit, (points > 0 ? '+' : '−') + Math.abs(points), points < 0);
       setTimeout(() => fruit.remove(), 260);
@@ -298,13 +306,14 @@ function spawnFruit(){
 }
 function stopGame(){
   if(!game) return;
+  game.shake?.cancel();
   clearTimeout(game.spawn); clearInterval(game.clock); clearTimeout(game.countdown);
   tree.querySelectorAll('.og-fruit,.og-pop').forEach(node => node.remove());
   game = undefined;
 }
 function startGame(){
   stopGame();
-  game = {score: 0, left: GAME_SECONDS};
+  game = {score: 0, left: GAME_SECONDS, account: hooks.accountId()};
   byId('og-score').textContent = 0;
   byId('og-time').textContent = GAME_SECONDS;
   show('og-play');
@@ -329,7 +338,7 @@ function startGame(){
   game.countdown = setTimeout(tick, 650);
 }
 function finishGame(){
-  const score = game.score;
+  const {score, account} = game;
   stopGame();
   const entry = {name: profile?.nickname || '旅人', score, at: Date.now()};
   state.board.push(entry);
@@ -338,10 +347,12 @@ function finishGame(){
   gainCarbide(1);
   const rank = state.board.indexOf(entry);
   byId('og-final').textContent = score;
-  byId('og-rank').textContent = rank >= 0 ? '登上排行榜第 ' + (rank + 1) + ' 名！' : '這次沒擠進前 ' + BOARD_SIZE + ' 名，再挑戰一次吧。';
+  byId('og-rank').textContent = rank >= 0 ? '本機紀錄第 ' + (rank + 1) + ' 名。' : '';
   byId('og-have').textContent = state.carbide;
   byId('og-reward-note').textContent = '拼圖線索在劍門的景點故事裡。';
   renderBoard(byId('og-board2'), entry);
+  hooks.submitResult('orange',score,account,byId('orange-submit-status'));
+  hooks.refreshRankings();
   show('og-result');
   byId('og-again').focus();
 }

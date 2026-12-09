@@ -21,9 +21,13 @@
 
 - `img/carbide.png` 是電土的圖，`img/cannon-island.jpg` 是竹筒炮島的插圖。
 
-## 在線人數
+## 線上多人
 
-主畫面的在線卡片可透過 Supabase Realtime Presence 計數。網站設定的 `online-card` 元素使用專案 URL 與公開的 publishable key。直接開啟離線 HTML 檔案，或即時連線暫時無法使用 時，卡片顯示「—」。Presence 只交換匿名的瀏覽器識別與在線狀態，同一瀏覽器開啟多個分頁會合併計數。
+- 帳號使用姓名與自訂密碼，不需要 Google 或電子郵件。登入姓名不會顯示在地圖或排行榜。相同姓名只對應一個帳號，沒有電子郵件自助重設密碼。
+- 登入後可保存遊戲暱稱與角色造型，從右上角開啟「我的遊戲身分證」。線上旅人的位置與造型透過 Presence 同步。
+- 摘橘子排行榜保留每位玩家的最高分，理貨排行榜保留清空貨架的最快時間。登入後開始的回合才會提交；遊客仍能遊玩。
+- 排行榜的紀錄由登入帳號提交，遊戲分數在瀏覽器計算。線上更新缺少即時通知時，遊戲視窗約每五秒查詢一次。
+- Supabase 定義位於 `supabase/multiplayer.sql` 與 `supabase/functions/jiadong-register/`。瀏覽器設定只使用 publishable key 及公開的 legacy anon key；服務金鑰留在 Edge Function 環境。
 
 ## 協作
 

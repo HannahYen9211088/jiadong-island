@@ -42,10 +42,11 @@ let walk = 0;
 const keys = new Set();
 const buttons = [];
 // 給其他玩法（orchard.js）接上的掛勾
-const hooks = {objects:()=>[], openPlace:()=>false, clue:()=>{}, rewardShopRound:()=>{}, canCelebrate:()=>false, launchCannon:()=>{}, step:()=>{}};
+const hooks = {objects:()=>[], openPlace:()=>false, clue:()=>{}, rewardShopRound:()=>{}, accountId:()=>null, saveCharacter:async()=>true, onlineObjects:()=>[], onlineFrame:()=>{}, refreshRankings:()=>{}, submitResult:async()=>false, canCelebrate:()=>false, launchCannon:()=>{}, step:()=>{}};
 
 function persist(){
-  try {localStorage.setItem(storageKey,JSON.stringify({profile,visited:[...visited]}));} catch {}
+  if(!hooks.accountId()) saved.profile=profile;
+  try {localStorage.setItem(storageKey,JSON.stringify({profile:saved.profile,visited:[...visited]}));} catch {}
 }
 
 function label(text, control){
@@ -96,10 +97,17 @@ function drawPortrait(){
 }
 
 form.addEventListener('input',drawPortrait);
-form.addEventListener('submit',event=>{
+form.addEventListener('submit',async event=>{
   event.preventDefault();
   const next = readProfile();
   if(!next.nickname){byId('error').textContent='請輸入綽號。';byId('nickname').focus();return;}
+  if(hooks.accountId()){
+    const submit=byId('enter');
+    submit.disabled=true;
+    const stored=await hooks.saveCharacter(next);
+    submit.disabled=false;
+    if(!stored){byId('error').textContent='角色暫時無法儲存，請稍後再試。';return;}
+  }
   profile = next;
   persist();
   enterIsland();
@@ -606,7 +614,7 @@ function drawWorld(now, overview=false){
   const objects=[
     ...plants.map(p=>({...p,draw:(x,y)=>fatTree(c,x,y,p.size*camera.zoom,p.variant)})),
     ...places.map(p=>({...p,draw:()=>drawPlace(c,p)})),
-    ...(overview?[]:hooks.objects(c,now))
+    ...(overview?[]:[...hooks.objects(c,now),...hooks.onlineObjects(c,now)])
   ];
   if(!overview&&playing&&crossing?.mode!=='滑索'&&crossing?.mode!=='火箭') objects.push({...player,draw:(x,y)=>{
     avatar(c,x,y,.84*camera.zoom,profile,facing,walk);
@@ -825,6 +833,7 @@ function frame(now){
   const dt=Math.min((now-lastFrame)/1000,.04);
   lastFrame=now;
   if(active()){updateMovement(now,dt);hooks.step(dt,now);}
+  hooks.onlineFrame(now);
   drawWorld(now);
   requestAnimationFrame(frame);
 }

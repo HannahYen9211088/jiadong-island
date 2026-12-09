@@ -25,11 +25,49 @@ const shopGame = byId('shop-sort');
 const shelves = byId('shop-shelves');
 const message = byId('shop-sort-status');
 const again = byId('shop-sort-again');
+const rankedStart = byId('shop-ranked-start');
 let slots;
 let roundId;
 const wonMessage = '貨架清空了！二十籃貨物都整理好了，獲得 1 個電土。';
 let origins = Array(sortingSlots).fill(null);
 let lastTrayTap;
+let elapsed = 0;
+let runningSince;
+let roundAccount;
+let ownershipSet = false;
+let timer;
+let submitted = false;
+
+function elapsedMilliseconds(){
+  return Math.round(elapsed + (runningSince === undefined ? 0 : performance.now() - runningSince));
+}
+
+function renderTime(){
+  const ms = elapsedMilliseconds();
+  const minutes = String(Math.floor(ms / 60000)).padStart(2,'0');
+  const seconds = String(Math.floor(ms / 1000) % 60).padStart(2,'0');
+  byId('shop-time').textContent = minutes+':'+seconds+'.'+Math.floor(ms / 100) % 10;
+}
+
+function startTimer(){
+  if(!slots.some(Boolean) || document.hidden || runningSince !== undefined) return;
+  runningSince = performance.now();
+  renderTime();
+  timer = setInterval(renderTime,100);
+}
+
+function stopTimer(){
+  elapsed = elapsedMilliseconds();
+  runningSince = undefined;
+  clearInterval(timer);
+  renderTime();
+}
+
+function beginOwnership(){
+  if(ownershipSet) return;
+  roundAccount = hooks.accountId();
+  ownershipSet = true;
+}
 
 function shuffled(values){
   const copy = [...values];
@@ -46,7 +84,7 @@ function newBoard(){
 }
 
 function saveBoard(){
-  try { localStorage.setItem(storageKey, JSON.stringify({roundId, slots, origins})); } catch {}
+  try { localStorage.setItem(storageKey, JSON.stringify({roundId, slots, origins, elapsed:elapsedMilliseconds(), roundAccount, ownershipSet, submitted})); } catch {}
 }
 
 function newRoundId(){
@@ -67,6 +105,10 @@ function loadBoard(){
     const occupiedOrigins = storedOrigins.filter(origin => origin !== null);
     if(new Set(occupiedOrigins).size !== occupiedOrigins.length) return;
     origins = storedOrigins;
+    elapsed = Number.isFinite(saved.elapsed) && saved.elapsed >= 0 ? saved.elapsed : 0;
+    roundAccount = typeof saved.roundAccount === 'string' ? saved.roundAccount : null;
+    ownershipSet = saved.ownershipSet === true || board.filter(Boolean).length !== stockCount;
+    submitted = saved.submitted === true;
     roundId = typeof saved.roundId === 'string' && saved.roundId ? saved.roundId : newRoundId();
     return board;
   } catch {}
@@ -74,7 +116,15 @@ function loadBoard(){
 
 function rewardCompletion(){
   hooks.rewardShopRound(roundId);
-  message.textContent = wonMessage;
+  message.textContent = wonMessage + ' 用時 '+byId('shop-time').textContent+'。';
+  byId('shop-ranking').open = true;
+  if(submitted) return;
+  const completedId = roundId;
+  hooks.submitResult('shop',elapsedMilliseconds(),roundAccount,byId('shop-submit-status')).then(ok => {
+    if(!ok || completedId !== roundId) return;
+    submitted = true;
+    saveBoard();
+  });
 }
 
 function render(){
@@ -121,6 +171,7 @@ function render(){
   const remaining = slots.filter(Boolean).length;
   byId('shop-sort-count').textContent = '已裝籃 '+(basketCount - remaining / shelfSize)+'／'+basketCount;
   again.hidden = remaining !== 0;
+  rankedStart.hidden = !remaining || !hooks.accountId() || !ownershipSet || roundAccount === hooks.accountId();
 }
 
 function slotButton(index){
@@ -184,6 +235,8 @@ function collect(index){
   if(matched) tray.classList.add('shop-shelf-packed');
   animateTransfer(before,sprite,matched ? tray : slotButton(target));
   if(!slots.some(Boolean)){
+    stopTimer();
+    saveBoard();
     rewardCompletion();
     again.focus();
     return;
@@ -235,25 +288,52 @@ function openSort(){
   saveBoard();
   lastTrayTap = undefined;
   message.textContent = '';
-  if(!slots.some(Boolean)) rewardCompletion();
+  if(slots.some(Boolean)) beginOwnership();
   render();
+  renderTime();
   shopGame.showModal();
+  hooks.refreshRankings();
+  if(slots.some(Boolean)){
+    startTimer();
+    saveBoard();
+  }else{
+    rewardCompletion();
+  }
 }
 
 byId('shop-preview-start').onclick = openSort;
 byId('shop-story-start').onclick = openSort;
 shopGame.addEventListener('close',() => {
+  stopTimer();
+  saveBoard();
   lastTrayTap = undefined;
   openPlaceDetails(places.find(place => place.art === 'shop'));
 });
-again.onclick = () => {
+again.onclick = rankedStart.onclick = () => {
+  stopTimer();
+  elapsed = 0;
+  ownershipSet = false;
+  submitted = false;
+  beginOwnership();
   slots = newBoard();
   roundId = newRoundId();
   origins.fill(null);
   lastTrayTap = undefined;
   saveBoard();
   render();
+  byId('shop-submit-status').textContent = '';
+  startTimer();
   message.textContent = '新的一批貨到囉！';
   slotButton(sortingSlots)?.focus({preventScroll:true});
 };
+document.addEventListener('visibilitychange',() => {
+  if(!shopGame.open) return;
+  if(document.hidden) {stopTimer();saveBoard();}
+  else startTimer();
+});
+window.addEventListener('pagehide',() => {
+  if(!shopGame.open) return;
+  stopTimer();
+  saveBoard();
+});
 }

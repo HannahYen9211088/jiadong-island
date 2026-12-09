@@ -450,3 +450,20 @@ body{background:#91cddd}
 .online-connected .online-dot{background:#568634}
 #online-count{font-variant-numeric:tabular-nums}
 @media(max-width:560px){.online-card{font-size:11px;min-height:26px;padding:3px 8px}}
+
+.account-trigger,.online-card{pointer-events:auto}
+.account-trigger{min-height:32px;padding:4px 12px;font-size:13px}
+#account-setup-open{margin-top:8px}
+.online-card{display:flex;align-items:center}
+dialog.network-dialog{width:min(480px,calc(100vw - 22px));max-height:calc(100dvh - 22px);margin:auto;overflow:auto;border-radius:24px}
+.network-dialog .dialogue-box{padding:18px;border-radius:24px}
+.network-dialog .field{margin:10px 0}
+.network-dialog .dialogue-actions{gap:8px;flex-wrap:wrap}
+.player-id{display:flex;align-items:center;gap:12px;margin:12px 0;padding:8px;border:2px solid #624532;border-radius:16px;background:#f7e5b7;overflow-wrap:anywhere}
+.player-id canvas{width:45%;height:auto;background:#fff7e4;border-radius:10px}
+.player-id h3{margin:2px 0;color:#4c6133}
+.online-list{padding-inline-start:25px}
+#shop-time{font-variant-numeric:tabular-nums;font-size:14px}
+#shop-ranking{margin:8px 0;padding:6px 9px;background:#f4e9ce;border-radius:8px}
+#shop-ranking summary{cursor:pointer}
+:is(#account-status,#shop-submit-status,#orange-submit-status):empty{display:none}
