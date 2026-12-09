@@ -12,16 +12,21 @@ const kinds = {
   green: {points: -1, label: '青橘子', chance: .20}
 };
 
-let state = {carbide: 0, fired: 0, board: [], sound: false};
-try {
-  const data = JSON.parse(localStorage.getItem(orchardKey)) || {};
-  state = {
-    carbide: Math.max(0, Math.floor(Number(data.carbide) || 0)),
-    fired: Math.max(0, Math.floor(Number(data.fired) || 0)),
-    sound: data.sound === true,
-    board: Array.isArray(data.board) ? data.board.filter(e => e && typeof e.name === 'string' && Number.isFinite(e.score)).slice(0, BOARD_SIZE) : []
-  };
-} catch {}
+function loadState(){
+  try {
+    const data = JSON.parse(localStorage.getItem(orchardKey));
+    if(!data || typeof data !== 'object') return;
+    return {
+      carbide: Math.max(0, Math.floor(Number(data.carbide) || 0)),
+      fired: Math.max(0, Math.floor(Number(data.fired) || 0)),
+      sound: data.sound === true,
+      board: Array.isArray(data.board) ? data.board.filter(e => e && typeof e.name === 'string' && Number.isFinite(e.score)).slice(0, BOARD_SIZE) : [],
+      rewardedShopRounds: Array.isArray(data.rewardedShopRounds) ? data.rewardedShopRounds.filter(id => typeof id === 'string') : []
+    };
+  } catch {}
+}
+let state = loadState() ?? {carbide: 0, fired: 0, board: [], sound: false, rewardedShopRounds: []};
+
 function save(){
   try { localStorage.setItem(orchardKey, JSON.stringify(state)); } catch {}
 }
@@ -45,6 +50,23 @@ function gainCarbide(amount, message){
   card.classList.remove('gain'); void card.offsetWidth; card.classList.add('gain');
   if(message) byId('status').textContent = message + '（' + String(state.carbide) + '）';
 }
+
+hooks.rewardShopRound = roundId => {
+  state = loadState() ?? state;
+  if(state.rewardedShopRounds.includes(roundId)){
+    updateCarbide();
+    return;
+  }
+  state.rewardedShopRounds.push(roundId);
+  gainCarbide(1, '理貨完成，獲得 1 個電土！');
+};
+
+window.addEventListener('storage', event => {
+  if(event.key !== orchardKey) return;
+  state = loadState() ?? state;
+  updateCarbide();
+  updateSound();
+});
 
 /* ---------- 島上隨機出現的電土 ---------- */
 const ground = [];

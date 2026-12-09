@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
-<link rel="stylesheet" href="style.css?v=picturebook">
+<link rel="stylesheet" href="style.css?v=shop-tap">
 <body>
 <section class="world" aria-label="茄苳島地圖">
   <div class="map" id="map"><canvas id="world" width="1350" height="1080" aria-label="茄苳島步行地圖"></canvas></div>
@@ -54,10 +54,23 @@
   </section>
 </div>
 
+<dialog id="landmark-preview" aria-labelledby="landmark-preview-title">
+  <div class="dialogue-box">
+    <h2 id="landmark-preview-title"></h2>
+    <img id="landmark-preview-image" alt="">
+    <div class="dialogue-actions">
+      <form method="dialog"><button class="btn ghost">回到地圖</button></form>
+      <button class="btn" type="button" id="shop-preview-start" hidden>開始理貨</button>
+      <button class="btn" type="button" id="landmark-preview-continue" autofocus>看故事與線索</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="dialog" aria-labelledby="spot-title">
   <div class="dialogue-box">
     <h2 class="dialogue-name" id="spot-title"></h2>
     <span class="category" id="category"></span>
+    <button class="btn shop-entry" id="shop-story-start" type="button" hidden>開始理貨</button>
     <div id="description" class="landmark-story"></div>
     <a id="source" target="_blank" rel="noopener">查看資料來源</a>
     <div id="place-clue"><section class="memory-clue" id="memory-clue">
@@ -69,12 +82,27 @@
     <form method="dialog" class="dialogue-actions"><button class="btn">繼續散步</button></form>
   </div>
 </dialog>
+<dialog id="shop-sort" aria-labelledby="shop-sort-title">
+  <div class="dialogue-box">
+    <header class="shop-sort-header">
+      <h2 id="shop-sort-title">再發商店・理貨時間</h2>
+      <p id="shop-sort-count"></p>
+    </header>
+    <p class="shop-sort-hint">點一下貨架上的商品，它就會自動送到上方整理區。點錯了，在整理區連點那件商品兩下，它就會回到原本的貨架。同款湊滿三件會自動裝籃，清空後可獲得 1 個電土。</p>
+    <p id="shop-sort-status" role="status" tabindex="-1"></p>
+    <div id="shop-shelves" class="shop-shelves" role="group" aria-label="整理區與滿貨展示架"></div>
+    <div class="dialogue-actions">
+      <form method="dialog"><button class="btn ghost">回商店</button></form>
+      <button class="btn" type="button" id="shop-sort-again" hidden>再理一輪</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="orchard" class="orchard" aria-labelledby="orchard-title">
   <div class="dialogue-box">
     <h2 class="dialogue-name" id="orchard-title">劍門・摘橘子競賽</h2>
     <section id="og-intro">
       <span class="category">生態花果園</span>
-      <figure class="story-art"><img src="img/orchard-gate.jpg" width="1536" height="1024" alt="藤蔓、粉紅花朵和木牌裝飾的劍門生態花果園入口" loading="lazy"></figure>
       <div id="og-info" class="landmark-story"></div>
       <a id="og-source" target="_blank" rel="noopener">查看資料來源</a>
       <div id="orchard-clue"></div>
@@ -143,9 +171,10 @@
     </div>
   </div>
 </dialog>
-<script src="landmarks.js?v=picturebook"></script>
-<script src="island.js?v=picturebook"></script>
-<script src="orchard.js?v=picturebook"></script>
-<script src="puzzle.js?v=picturebook"></script>
+<script src="landmarks.js?v=shop-tap"></script>
+<script src="island.js?v=shop-tap"></script>
+<script src="orchard.js?v=shop-tap"></script>
+<script src="puzzle.js?v=shop-tap"></script>
+<script src="shop-sort.js?v=shop-tap"></script>
 </body>
 </html>

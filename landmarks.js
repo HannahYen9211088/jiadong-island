@@ -1,5 +1,15 @@
 'use strict';
 
+const landmarkPreviews = {
+  '劍門': ['orchard-gate', '藤蔓、粉紅花朵和木牌裝飾的劍門生態花果園入口', 1536, 1024],
+  '杏林宮': ['xinglin-temple', '居民在掛滿紅燈籠的杏林宮廟埕參拜', 1448, 1086],
+  '再發商店': ['shop-front', '掛著木招牌與綠色遮雨棚的再發商店門口', 1536, 1024]
+};
+
+function landmarkImage(file, alt, width, height){
+  return {src:'img/'+file+'.jpg', alt, width, height};
+}
+
 const landmarkStories = {
   '茄苳社區活動中心': {
     address: '彰化縣大村鄉茄苳村茄苳路二段 141 巷 31 號，鄰近往劍門的路口。',
@@ -9,7 +19,6 @@ const landmarkStories = {
     ]
   },
   '杏林宮': {
-    illustrations: [['xinglin-temple', '居民在掛滿紅燈籠的杏林宮廟埕參拜', 1448, 1086]],
     address: '彰化縣大村鄉茄苳村茄苳路二段 153 號。',
     sections: [
       ['頭前厝與後壁厝', '茄苳村舊稱「茄苳林」。清代有來自福建漳州的吳姓先民在此開墾，地方聚落以杏林宮為界，東側稱「頭前厝」，西側稱「後壁厝」。'],
@@ -44,7 +53,7 @@ const landmarkStories = {
     ]
   },
   '再發商店': {
-    illustrations: [['shop-front', '掛著木招牌與綠色遮雨棚的再發商店門口', 1536, 1024], ['shop-counter', '柑仔店櫃檯上的算盤與裝在袋子裡的雞蛋', 1199, 1312]],
+    illustrations: [['shop-counter', '柑仔店櫃檯上的算盤與裝在袋子裡的雞蛋', 1199, 1312]],
     address: '彰化縣大村鄉茄苳村茄苳路二段 138 號。',
     sections: [
       ['庄內的柑仔店', '再發商店創立於 1981 年。超商還不普及時，鄉親會來買食品飲料、日常百貨、菸酒和五金雜貨，也會在店裡聊聊近況。'],
@@ -73,7 +82,7 @@ function renderLandmarkStory(place, target){
     const frame = document.createElement('figure');
     frame.className = 'story-art';
     const illustration = document.createElement('img');
-    Object.assign(illustration, {src:'img/'+file+'.jpg', alt, width, height, loading:'lazy'});
+    Object.assign(illustration, landmarkImage(file, alt, width, height), {loading:'lazy'});
     frame.append(illustration);
     target.append(frame);
   }

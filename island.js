@@ -28,6 +28,7 @@ const canvas = byId('world');
 const ctx = canvas.getContext('2d');
 const map = byId('map');
 const dialog = byId('dialog');
+const landmarkPreview = byId('landmark-preview');
 const start = {x:450,y:420};
 const storageKey = 'jiadong-island-v1';
 let saved = {};
@@ -41,7 +42,7 @@ let walk = 0;
 const keys = new Set();
 const buttons = [];
 // 給其他玩法（orchard.js）接上的掛勾
-const hooks = {objects:()=>[], openPlace:()=>false, clue:()=>{}, canCelebrate:()=>false, launchCannon:()=>{}, step:()=>{}};
+const hooks = {objects:()=>[], openPlace:()=>false, clue:()=>{}, rewardShopRound:()=>{}, canCelebrate:()=>false, launchCannon:()=>{}, step:()=>{}};
 
 function persist(){
   try {localStorage.setItem(storageKey,JSON.stringify({profile,visited:[...visited]}));} catch {}
@@ -135,7 +136,24 @@ function openPlace(place){
   persist();
   updateCount();
   byId('status').textContent='抵達 '+place.name;
+  const preview=landmarkPreviews[place.name];
+  if(!preview){
+    openPlaceDetails(place);
+    return;
+  }
+  byId('shop-preview-start').hidden=place.art!=='shop';
+  byId('landmark-preview-title').textContent=place.name;
+  Object.assign(byId('landmark-preview-image'),landmarkImage(...preview));
+  byId('landmark-preview-continue').onclick=()=>{
+    landmarkPreview.close();
+    openPlaceDetails(place);
+  };
+  landmarkPreview.showModal();
+}
+
+function openPlaceDetails(place){
   if(hooks.openPlace(place))return;
+  byId('shop-story-start').hidden=place.art!=='shop';
   byId('category').textContent=place.type;
   byId('spot-title').textContent=place.name;
   renderLandmarkStory(place, byId('description'));
