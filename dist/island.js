@@ -4,8 +4,8 @@ const places = [
   {name:'茄苳社區活動中心', type:'社區生活', icon:'🏠', art:'hall', x:255,y:343, info:'位在茄苳路二段141巷31號，是茄苳社區的活動空間。社區關懷據點名冊也記錄了這裡的共餐服務。', source:'https://social.chcg.gov.tw/files/8_20240903082737777_%E6%93%9A%E9%BB%9E349%E5%90%8D%E5%86%8A-%E6%88%AA%E8%87%B31130830_2025.pdf#page=5'},
   {name:'杏林宮',type:'地方信仰',icon:'🏮',art:'temple',x:389,y:232,info:'位於茄苳路二段153號。文化資源調查記載，杏林宮主祀康、趙元帥，是茄苳村的庄頭廟。',source:'https://crgis.rchss.sinica.edu.tw/resources/data_download/temple_list/ChanghuaCounty/5f7053167e23592767519109'},
   {name:'福林宮',type:'地方信仰',icon:'🏮',art:'temple',x:565,y:220,info:'茄苳村的宮廟之一。大村鄉投開票所資料曾以「茄苳路二段241號對面」標示福林宮的位置。',source:'https://web.cec.gov.tw/api/file/e594fc2d-a2d3-4549-ad23-5517ce53e462.pdf#page=17'},
-  {name:'劍門',type:'生態花果園',icon:'🍊',art:'orchard',x:689,y:361,info:'劍門生態花果園位於大村鄉，園區以柑橘果園和農村景致為特色。',source:'https://files.chcg.gov.tw/files/38_20231025104115474_04-%E7%BE%8E%E5%91%B3%E9%A3%9F%E5%88%BB-%E8%83%8C%28%E4%B8%AD%29.pdf'},
-  {name:'夫妻樹',type:'自然景點',icon:'🌳',art:'trees',x:600,y:495,info:'彰化縣旅遊資料介紹，劍門園區木平台上的一對夫妻樹，象徵浪漫的承諾。',source:'https://files.chcg.gov.tw/files/38_20231025104115474_04-%E7%BE%8E%E5%91%B3%E9%A3%9F%E5%88%BB-%E8%83%8C%28%E4%B8%AD%29.pdf'},
+  {name:'劍門',type:'生態花果園',icon:'🍊',art:'orchard',x:689,y:361,info:'劍門生態花果園位於大村鄉，園區以柑橘果園和農村景致為特色。',source:'https://fae.moa.gov.tw/theme_data.php?id=184&theme=field'},
+  {name:'夫妻樹',type:'自然景點',icon:'🌳',art:'trees',x:600,y:495,info:'島上的兩株樹並肩而立。現地位置與命名故事待查證。'},
   {name:'再發商店',type:'社區生活',icon:'🧺',art:'shop',x:294,y:505,info:'位於茄苳路二段138號，商業登記的營業項目是日用什貨買賣。這間小店也是島上的街角地標。',source:'https://www.findcompany.com.tw/%E5%86%8D%E7%99%BC%E5%95%86%E5%BA%97/60273031'},
   {name:'淑女祠',type:'地方記憶',icon:'🪷',art:'shrine',x:460,y:403,info:'全名慈悲寺淑女祠，也稱十六仙姑廟。這裡供奉觀世音菩薩，也紀念1976年大村平交道事故中罹難的十六位女學生。',source:'https://www.bigmedia.com.tw/article/1750476614616'}
 ];
@@ -128,7 +128,9 @@ function openPlace(place){
   byId('category').textContent=place.type;
   byId('spot-title').textContent=place.name;
   byId('description').textContent=place.info;
-  byId('source').href=place.source;
+  const source=byId('source');
+  source.hidden=!place.source;
+  if(place.source) source.href=place.source;
   dialog.showModal();
 }
 
