@@ -13,6 +13,8 @@
 - `island.js` 包含地圖繪製、角色、行走邏輯與景點資料。
 - `orchard.js` 包含劍門摘橘子競賽、排行榜、電土與竹筒砲。
 - `puzzle.js` 包含七條景點線索、旅人手札、拼圖與慶典解鎖。
+- `landmarks.js` 包含七個景點的地址與故事。
+
 - `img/carbide.png` 是電土的圖，`img/cannon-island.jpg` 是竹筒炮島的插圖。
 
 ## 協作

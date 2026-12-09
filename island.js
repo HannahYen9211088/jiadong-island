@@ -138,7 +138,7 @@ function openPlace(place){
   if(hooks.openPlace(place))return;
   byId('category').textContent=place.type;
   byId('spot-title').textContent=place.name;
-  byId('description').textContent=place.info;
+  renderLandmarkStory(place, byId('description'));
   const source=byId('source');
   source.hidden=!place.source;
   if(place.source) source.href=place.source;

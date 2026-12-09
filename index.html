@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
-<link rel="stylesheet" href="style.css?v=memory">
+<link rel="stylesheet" href="style.css?v=stories">
 <body>
 <section class="world" aria-label="茄苳島地圖">
   <div class="map" id="map"><canvas id="world" width="1350" height="1080" aria-label="茄苳島步行地圖"></canvas></div>
@@ -58,7 +58,7 @@
   <div class="dialogue-box">
     <h2 class="dialogue-name" id="spot-title"></h2>
     <span class="category" id="category"></span>
-    <p id="description"></p>
+    <div id="description" class="landmark-story"></div>
     <a id="source" target="_blank" rel="noopener">查看資料來源</a>
     <div id="place-clue"><section class="memory-clue" id="memory-clue">
   <h3 id="clue-title">景點線索</h3>
@@ -74,7 +74,7 @@
     <h2 class="dialogue-name" id="orchard-title">劍門・摘橘子競賽</h2>
     <section id="og-intro">
       <span class="category">生態花果園</span>
-      <p id="og-info"></p>
+      <div id="og-info" class="landmark-story"></div>
       <a id="og-source" target="_blank" rel="noopener">查看資料來源</a>
       <div id="orchard-clue"></div>
       <ul class="og-rules">
@@ -106,6 +106,16 @@
       <summary>茄苳尋跡・一份來自地方的歡迎禮</summary>
       <p>小旅人，歡迎來到茄苳。慶典前夕，一陣大風吹散了居民為你準備的迎賓圖。從活動中心出發，讀讀七個地方的故事，解開線索，把圖一片片找回來。</p>
     </details>
+    <details id="grape-story">
+      <summary>地方故事・茄苳社區巨峰葡萄園</summary>
+      <p>大村氣候溫暖乾燥、土質鬆軟肥沃。在茄苳路一、二段與松槐路一帶，可以看見葡萄園與溫室棚架。巨峰葡萄一年有兩個主要產季，夏果約在 5 月底至 7 月初，冬果約在 12 月底至隔年 1 月。</p>
+      <ul>
+        <li>欣鮮葡萄果園｜茄苳路二段 92 號</li>
+        <li>金泉葡萄園｜茄苳路二段 143 巷 38 號</li>
+        <li>康氏農園｜松槐路 100 號</li>
+        <li>和園紫珠農場（原三和果園）｜茄苳路一段 179 巷 104 號旁</li>
+      </ul>
+    </details>
     <p id="puzzle-instructions">先選一片拼圖，再選圖板上的位置。</p>
     <div id="puzzle-board" role="group" aria-label="拼圖圖板"></div>
     <div id="puzzle-tray" role="group" aria-label="已收集的拼圖片"></div>
@@ -132,8 +142,9 @@
     </div>
   </div>
 </dialog>
-<script src="island.js?v=memory"></script>
-<script src="orchard.js?v=memory"></script>
-<script src="puzzle.js?v=memory"></script>
+<script src="landmarks.js?v=stories"></script>
+<script src="island.js?v=stories"></script>
+<script src="orchard.js?v=stories"></script>
+<script src="puzzle.js?v=stories"></script>
 </body>
 </html>

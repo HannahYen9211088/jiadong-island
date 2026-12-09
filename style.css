@@ -278,3 +278,11 @@ dialog.puzzle-dialog{width:min(600px,calc(100vw - 24px));margin:auto;max-height:
 .puzzle-tile{flex:0 0 52px;height:42px;border:2px solid #fbf7e9;border-radius:6px;background-repeat:no-repeat;box-shadow:0 2px 5px #0003}
 .puzzle-tile[aria-pressed="true"]{border-color:#704f27;box-shadow:0 0 0 2px var(--sun)}
 #puzzle-ending{padding:10px 14px;background:#fff1be;border-radius:14px}
+
+#dialog .dialogue-box{max-height:calc(100dvh - 54px);overflow:auto;padding-top:20px}
+#dialog .dialogue-name{position:static;display:inline-block;margin:0 8px 8px 0}
+.landmark-story .landmark-address{margin:8px 0;color:var(--ink-soft);font-size:.91rem}
+.landmark-story h3{margin:10px 0 2px;font-size:1rem;color:var(--mint-dark)}
+.landmark-story p{font-size:.95rem}
+.landmark-story a+a{margin-left:8px}
+#grape-story ul{padding-left:1.25rem}

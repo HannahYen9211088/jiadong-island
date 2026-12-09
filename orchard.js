@@ -214,7 +214,7 @@ function renderBoard(list, highlight){
 hooks.openPlace = place => {
   if(place === cannonIsland){openCannonIsland();return true;}
   if(place.name !== '劍門') return false;
-  byId('og-info').textContent = place.info;
+  renderLandmarkStory(place, byId('og-info'));
   hooks.clue(place, byId('orchard-clue'));
   const source = byId('og-source');
   source.hidden = !place.source;
