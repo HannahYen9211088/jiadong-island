@@ -240,3 +240,20 @@ dialog .og-hint{font-size:14px;color:var(--ink-soft);line-height:1.5}
 .orchard .dialogue-name{position:static;display:inline-block;margin:-14px 0 10px;transform:rotate(-2deg)}
 .orchard .dialogue-box{padding-top:24px}
 .orchard section>.category{margin-left:8px}
+
+.cannon-island{width:min(510px,calc(100vw - 24px));margin:auto;max-height:calc(100dvh - 24px);overflow:auto;border-radius:28px}
+.cannon-island .dialogue-box{border-radius:28px;padding:16px}
+.cannon-island h2{margin:0 0 10px;color:var(--mint-dark);font-size:22px}
+.cannon-scene{position:relative;isolation:isolate;width:fit-content;max-width:100%;margin:0 auto;overflow:hidden;border-radius:18px;background:#f8dba9}
+.cannon-scene img{display:block;width:auto;height:auto;max-width:100%;max-height:54dvh;object-fit:contain}
+.cannon-spark,.cannon-bang{position:absolute;display:none;pointer-events:none}
+.cannon-spark{left:38%;top:66%;color:#fff8b8;font-size:clamp(24px,7vw,46px);text-shadow:0 0 12px #ed5700,0 0 4px #a13519}
+.igniting .cannon-spark{display:block;animation:cannon-spark .19s alternate infinite}
+@keyframes cannon-spark{from{transform:scale(.65)}to{transform:scale(1.25)}}
+.cannon-bang{top:17%;left:50%;transform:translateX(-50%) rotate(-8deg);padding:4px 18px;background:#fff0a1;color:#793c36;border:3px solid #b35c49;border-radius:20px;font-size:clamp(28px,7vw,48px)}
+.fired .cannon-bang{display:block;animation:pop-in .28s}
+.cannon-island .dialogue-actions{gap:8px;flex-wrap:wrap}
+.cannon-island .dialogue-actions form{margin:0}
+.cannon-island p{margin:10px 0 0}
+#game-sound[aria-pressed="true"]{background:#eaf6e4}
+.pin[data-art="cannon"]{background:#fff0a1}

@@ -7,8 +7,10 @@ const places = [
   {name:'劍門',type:'生態花果園',icon:'🍊',art:'orchard',x:689,y:361,info:'劍門生態花果園位於大村鄉，園區以柑橘果園和農村景致為特色。',source:'https://fae.moa.gov.tw/theme_data.php?id=184&theme=field'},
   {name:'夫妻樹',type:'自然景點',icon:'🌳',art:'trees',x:600,y:495,info:'島上的兩株樹並肩而立。現地位置與命名故事待查證。'},
   {name:'再發商店',type:'社區生活',icon:'🧺',art:'shop',x:294,y:505,info:'位於茄苳路二段138號，商業登記的營業項目是日用什貨買賣。這間小店也是島上的街角地標。',source:'https://www.findcompany.com.tw/%E5%86%8D%E7%99%BC%E5%95%86%E5%BA%97/60273031'},
-  {name:'淑女祠',type:'地方記憶',icon:'🪷',art:'shrine',x:460,y:403,info:'全名慈悲寺淑女祠，也稱十六仙姑廟。這裡供奉觀世音菩薩，也紀念1976年大村平交道事故中罹難的十六位女學生。',source:'https://www.bigmedia.com.tw/article/1750476614616'}
+  {name:'淑女祠',type:'地方記憶',icon:'🪷',art:'shrine',x:460,y:403,info:'全名慈悲寺淑女祠，也稱十六仙姑廟。這裡供奉觀世音菩薩，也紀念1976年大村平交道事故中罹難的十六位女學生。',source:'https://www.bigmedia.com.tw/article/1750476614616'},
+  {name:'竹筒炮島',type:'遊戲島',icon:'🚀',art:'cannon'}
 ];
+const cannonIsland=places.at(-1);
 
 const options = [
   ['hair','髮型',['短髮','鮑伯頭','長髮','丸子頭'],'頭髮顏色','#39291f'],
@@ -39,7 +41,7 @@ let walk = 0;
 const keys = new Set();
 const buttons = [];
 // 給其他玩法（orchard.js）接上的掛勾
-const hooks = {objects:()=>[], openPlace:()=>false, step:()=>{}};
+const hooks = {objects:()=>[], openPlace:()=>false, launchCannon:()=>{}, step:()=>{}};
 
 function persist(){
   try {localStorage.setItem(storageKey,JSON.stringify({profile,visited:[...visited]}));} catch {}
@@ -142,6 +144,7 @@ function openPlace(place){
 }
 
 function goTo(place){
+  if(place===cannonIsland&&islandAt(player.x,player.y)!==place){hooks.launchCannon();return;}
   if(!active()||!setDestination(arrival(place),place))return;
   keys.clear();selected=place;
   byId('status').textContent='正在前往 '+place.name;
@@ -206,7 +209,7 @@ const islandDesign=[
   [450,354,109,112,'#79de89','主島'],[250,151,76,70,'#86db6d','木橋'],
   [565,136,72,69,'#a2df66','滑索'],[718,305,75,76,'#9bdb64','木橋'],
   [655,552,81,68,'#78dc84','滑索'],[406,610,80,68,'#86dd85','木橋'],
-  [180,444,76,72,'#9ada8b','木橋']
+  [180,444,76,72,'#9ada8b','木橋'],[132,275,64,61,'#a3e088','火箭']
 ];
 const islands=places.map((place,index)=>{
   const [x,y,rx,ry,color,transport]=islandDesign[index];
@@ -220,7 +223,7 @@ const islands=places.map((place,index)=>{
   outline.closePath();
   return {place,outline};
 });
-const links=places.slice(1).map(place=>{
+const links=places.slice(1,-1).map(place=>{
   const angle=Math.atan2(place.y-hub.y,place.x-hub.x);
   const dx=Math.cos(angle),dy=Math.sin(angle);
   const radius=p=>.88/Math.hypot(dx/p.rx,dy/p.ry);
@@ -358,6 +361,17 @@ function drawPlace(c,p){
   const [sx,sy]=project(p.x,p.y);
   const scale=camera.zoom;
   const art=p.art;
+  if(art==='cannon'){
+    c.save();c.translate(sx,sy);c.scale(scale,scale);
+    ellipse(c,0,0,38,13,'#ffe1a0');
+    stroke(c,[[-28,0],[-22,-34],[21,-34],[28,0]],4,'#805d49');
+    for(const x of [-20,0,20]){
+      stroke(c,[[x-5,0],[x+6,-36]],9,'#daa15d');
+      stroke(c,[[x+4,-29],[x+8,-43]],9,'#ec6052');
+    }
+    c.restore();
+    return;
+  }
   if(art==='trees'||art==='orchard'){
     c.save();c.translate(sx,sy);c.scale(scale,scale);
     ellipse(c,0,0,41,15,art==='orchard'?'#bcdb61':'#85de76');
@@ -504,7 +518,7 @@ function drawWorld(now){
     ...places.map(p=>({...p,draw:()=>drawPlace(c,p)})),
     ...hooks.objects(c,now)
   ];
-  if(playing&&crossing?.mode!=='滑索') objects.push({...player,draw:(x,y)=>{
+  if(playing&&crossing?.mode!=='滑索'&&crossing?.mode!=='火箭') objects.push({...player,draw:(x,y)=>{
     avatar(c,x,y,.76*camera.zoom,profile,facing,walk);
     c.font='13px Huninn,"PingFang TC","Noto Sans TC",sans-serif';c.textAlign='center';
     const width=c.measureText(profile.nickname).width+20;
@@ -516,6 +530,17 @@ function drawWorld(now){
   }
   objects.sort((a,b)=>a.sy-b.sy).forEach(p=>p.draw(p.sx,p.sy));
   if(crossing?.mode==='滑索')drawZipRider(c,profile,facing);
+  if(crossing?.mode==='火箭'){
+    const altitude=stillWater?0:65*Math.sin(Math.PI*crossing.progress);
+    const [x,y]=project(player.x,player.y,altitude);
+    c.save();
+    c.translate(x,y);
+    c.scale(facing,1);
+    c.font=(42*camera.zoom)+'px sans-serif';
+    c.textAlign='center';
+    c.fillText('🚀',0,0);
+    c.restore();
+  }
 }
 
 function placePins(){
@@ -603,13 +628,26 @@ function active(){return playing&&byId('setup').hidden&&!document.querySelector(
 function crossingStep(link,returning){
   return {mode:link.kind,from:returning?link.outer:link.inner,to:returning?link.inner:link.outer,link};
 }
+function rocketStep(from,to){
+  return {mode:'火箭',from:{...from},to};
+}
+function launchToCannonIsland(){
+  if(crossing)return;
+  keys.clear();
+  route=[];
+  selected=cannonIsland;
+  destination=rocketStep(player,arrival(cannonIsland));
+  crossing={...destination,progress:0};
+  byId('status').textContent='搭火箭前往 竹筒炮島';
+}
 function setDestination(target,targetIsland){
   if(crossing)return false;
   const current=islandAt(player.x,player.y);
-  if(!current||!targetIsland)return false;
+  if(!current||!targetIsland||(targetIsland===cannonIsland&&current!==cannonIsland))return false;
   route=[];
   if(current!==targetIsland){
-    if(current!==hub){
+    if(current===cannonIsland)route.push(rocketStep(player,piazza));
+    else if(current!==hub){
       const link=links.find(l=>l.place===current);
       route.push({to:link.outer},crossingStep(link,true));
     }
@@ -645,12 +683,16 @@ function updateMovement(now,dt){
   if(destination?.mode){
     if(!crossing){
       crossing={...destination,progress:0};
-      const name=crossing.to===crossing.link.inner?'活動中心主島':crossing.link.place.name;
-      byId('status').textContent=(crossing.mode==='滑索'?'搭滑索前往 ':'走過木橋前往 ')+name;
+      if(crossing.mode==='火箭'){
+        byId('status').textContent='搭火箭前往 '+(selected===cannonIsland?'竹筒炮島':'活動中心主島');
+      }else{
+        const name=crossing.to===crossing.link.inner?'活動中心主島':crossing.link.place.name;
+        byId('status').textContent=(crossing.mode==='滑索'?'搭滑索前往 ':'走過木橋前往 ')+name;
+      }
     }
     const length=Math.hypot(crossing.from.x-crossing.to.x,crossing.from.y-crossing.to.y);
     const speed=crossing.mode==='滑索'?180:135;
-    crossing.progress=Math.min(1,crossing.progress+dt*speed/length);
+    crossing.progress=Math.min(1,crossing.progress+(crossing.mode==='火箭'?dt/(stillWater ? .25 : 1.6):dt*speed/length));
     player=interpolate(crossing.from,crossing.to,crossing.progress);
     facing=project(crossing.to.x,crossing.to.y)[0]>=project(crossing.from.x,crossing.from.y)[0]?1:-1;
     walk=crossing.mode==='滑索'?0:Math.sin(now/85)*1.2;

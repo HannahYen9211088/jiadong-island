@@ -13,12 +13,13 @@ const kinds = {
   green: {points: -1, label: '青橘子', chance: .20}
 };
 
-let state = {carbide: 0, fired: 0, board: []};
+let state = {carbide: 0, fired: 0, board: [], sound: false};
 try {
   const data = JSON.parse(localStorage.getItem(orchardKey)) || {};
   state = {
     carbide: Math.max(0, Math.floor(Number(data.carbide) || 0)),
     fired: Math.max(0, Math.floor(Number(data.fired) || 0)),
+    sound: data.sound === true,
     board: Array.isArray(data.board) ? data.board.filter(e => e && typeof e.name === 'string' && Number.isFinite(e.score)).slice(0, BOARD_SIZE) : []
   };
 } catch {}
@@ -38,7 +39,7 @@ function updateCarbide(){
   byId('carbide-bar').style.setProperty('--progress', Math.min(1, state.carbide / CANNON_COST) * 100 + '%');
   const ready = state.carbide >= CANNON_COST;
   byId('cannon').hidden = !ready;
-  byId('carbide-note').textContent = ready ? '可以放竹筒砲了！' : '集滿 ' + CANNON_COST + ' 個可以放竹筒砲';
+  byId('carbide-note').textContent = ready ? '可以搭火箭去竹筒炮島了！' : '集滿 ' + CANNON_COST + ' 個可前往竹筒炮島';
 }
 function gainCarbide(amount, message){
   state.carbide += amount;
@@ -55,7 +56,7 @@ let spawnIn = 6;
 const randomBetween = (a, b) => a + Math.random() * (b - a);
 function spawnCarbide(){
   for(let tries = 0; tries < 40; tries++){
-    const {place: p, outline} = islands[Math.floor(Math.random() * islands.length)];
+    const {place: p, outline} = islands[Math.floor(Math.random() * (islands.length - 1))];
     const x = p.x + randomBetween(-1, 1) * (p.rx - 14), y = p.y + randomBetween(-1, 1) * (p.ry - 14);
     if(!onIsland({outline}, x, y)) continue;
     if(Math.hypot(x - p.x, y - p.y) < 34) continue;               // 不要卡在建築裡
@@ -68,12 +69,40 @@ function spawnCarbide(){
 }
 
 /* ---------- 竹筒砲 ---------- */
-let blast;
+const cannonDialog = byId('cannon-island');
+const cannonScene = byId('cannon-scene');
+const cannonMessage = byId('cannon-message');
+const ignite = byId('cannon-ignite');
+const leave = cannonDialog.querySelector('form button');
+const soundButton = byId('game-sound');
+const IGNITION_MS = 650;
 let audio;
+let firing = false;
+
+function updateSound(){
+  soundButton.textContent = state.sound ? '🔊' : '🔇';
+  soundButton.setAttribute('aria-pressed', String(state.sound));
+}
+
+soundButton.onclick = () => {
+  state.sound = !state.sound;
+  save();
+  updateSound();
+};
+updateSound();
+
+function openCannonIsland(){
+  const ready = state.carbide >= CANNON_COST;
+  cannonScene.classList.remove('igniting', 'fired');
+  cannonMessage.textContent = ready ? '準備好了就點火。' : '再集滿 10 個電土就能點火。';
+  ignite.disabled = !ready;
+  cannonDialog.showModal();
+}
 function boom(){
   try {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-    const now = audio.currentTime;
+    if(audio.state === 'suspended') audio.resume().catch(() => {});
+    const now = audio.currentTime + IGNITION_MS / 1000;
     const length = audio.sampleRate * 1.2;
     const buffer = audio.createBuffer(1, length, audio.sampleRate);
     const data = buffer.getChannelData(0);
@@ -90,19 +119,42 @@ function boom(){
     thump.frequency.setValueAtTime(110, now); thump.frequency.exponentialRampToValueAtTime(38, now + .45);
     thumpGain.gain.setValueAtTime(.8, now); thumpGain.gain.exponentialRampToValueAtTime(.001, now + .5);
     thump.connect(thumpGain).connect(audio.destination);
-    noise.start(now + .55); thump.start(now + .55); thump.stop(now + 1.1);
+    noise.start(now); thump.start(now); thump.stop(now + .55);
   } catch {}
 }
-byId('cannon').onclick = () => {
-  if(!active() || crossing || state.carbide < CANNON_COST || blast) return;
+hooks.launchCannon = byId('cannon').onclick = () => {
+  if(!active() || crossing) return;
+  if(state.carbide < CANNON_COST){
+    byId('status').textContent = '集滿 10 個電土，就能搭火箭前往竹筒炮島。';
+    return;
+  }
+  if(islandAt(player.x, player.y) === cannonIsland) goTo(cannonIsland);
+  else launchToCannonIsland();
+};
+
+cannonDialog.addEventListener('cancel', event => {
+  if(firing) event.preventDefault();
+});
+
+ignite.onclick = () => {
+  if(!cannonDialog.open || firing || state.carbide < CANNON_COST) return;
+  firing = true;
+  ignite.disabled = true;
+  leave.disabled = true;
   state.carbide -= CANNON_COST;
   state.fired += 1;
   save();
   updateCarbide();
-  blast = {x: player.x + 16, y: player.y + 6, start: performance.now()};
-  boom();
-  byId('status').textContent = '點火……';
-  setTimeout(() => { byId('status').textContent = '砰！竹筒砲響遍茄苳島！這是你放的第 ' + state.fired + ' 砲。'; }, 600);
+  cannonScene.classList.add('igniting');
+  cannonMessage.textContent = '點火中…';
+  if(state.sound) boom();
+  setTimeout(() => {
+    cannonScene.classList.replace('igniting', 'fired');
+    cannonMessage.textContent = '碰！這是你放的第 ' + state.fired + ' 炮。';
+    byId('status').textContent = '竹筒炮島・發射成功！';
+    firing = false;
+    leave.disabled = false;
+  }, IGNITION_MS);
 };
 
 function drawCarbide(c, x, y, item, now){
@@ -123,59 +175,11 @@ function drawCarbide(c, x, y, item, now){
   c.fillText('✦', x + 13 * s, y - 22 * s + bob);
   c.globalAlpha = 1;
 }
-function drawCannon(c, x, y, now){
-  const s = camera.zoom * 1.4;
-  const t = (now - blast.start) / 1000;
-  c.save();
-  c.translate(x, y);
-  ellipse(c, 0, 2 * s, 17 * s, 5 * s, '#29483348');
-  // 竹筒：斜放在架子上
-  c.save();
-  c.rotate(-.5);
-  const recoil = t > .55 && t < .75 ? -3 * s : 0;
-  rect(c, -16 * s + recoil, -16 * s, 36 * s, 11 * s, 5 * s, '#5f9b46');
-  rect(c, -16 * s + recoil, -16 * s, 36 * s, 4 * s, 3 * s, '#8fc26a');
-  for(const n of [-6, 6]) rect(c, n * s + recoil, -17 * s, 2.5 * s, 13 * s, 1, '#3f7431');
-  ellipse(c, 20 * s + recoil, -10.5 * s, 2.5 * s, 5.5 * s, '#2c4a23');
-  if(t < .55){
-    // 引火的小火花
-    const flicker = Math.random() * 2;
-    ellipse(c, -13 * s, -18 * s - flicker, 2.5 * s, 3.5 * s, '#ffb347');
-    ellipse(c, -13 * s, -18 * s - flicker, 1.2 * s, 2 * s, '#fff3b0');
-  }
-  if(t > .55 && t < .9){
-    const k = (t - .55) / .35;
-    ellipse(c, 30 * s, -10 * s, (10 + 18 * k) * s, (8 + 12 * k) * s, 'rgba(255,214,90,' + (1 - k) + ')');
-    ellipse(c, 27 * s, -10 * s, (6 + 9 * k) * s, (5 + 6 * k) * s, 'rgba(255,255,230,' + (1 - k) + ')');
-  }
-  c.restore();
-  // 煙
-  if(t > .55){
-    const k = Math.min(1, (t - .55) / 2);
-    for(let i = 0; i < 6; i++){
-      const a = i / 6 * Math.PI * 2;
-      const r = (10 + 26 * k) * s;
-      ellipse(c, 22 * s + Math.cos(a) * r * .8, -30 * s - k * 22 * s + Math.sin(a) * r * .45, (7 + 9 * k) * s, (6 + 7 * k) * s, 'rgba(240,240,236,' + (.85 * (1 - k)) + ')');
-    }
-  }
-  if(t > .6 && t < 2){
-    const k = (t - .6) / 1.4;
-    c.globalAlpha = 1 - k;
-    c.font = Math.round(22 * s) + 'px Huninn,"PingFang TC","Noto Sans TC",sans-serif';
-    c.textAlign = 'center';
-    c.lineWidth = 5; c.strokeStyle = '#6f5a41'; c.strokeText('砰！', 18 * s, -52 * s - k * 16 * s);
-    c.fillStyle = '#ffe27a'; c.fillText('砰！', 18 * s, -52 * s - k * 16 * s);
-    c.globalAlpha = 1;
-  }
-  c.restore();
-  if(t > 2.8) blast = undefined;
-}
-
-hooks.objects = (c, now) => {
-  const list = ground.map(item => ({x: item.x, y: item.y, draw: (x, y) => drawCarbide(c, x, y, item, now)}));
-  if(blast) list.push({x: blast.x, y: blast.y, draw: (x, y) => drawCannon(c, x, y, now)});
-  return list;
-};
+hooks.objects = (c, now) => ground.map(item => ({
+  x: item.x,
+  y: item.y,
+  draw: (x, y) => drawCarbide(c, x, y, item, now)
+}));
 hooks.step = dt => {
   if(crossing) return;
   spawnIn -= dt;
@@ -213,6 +217,7 @@ function renderBoard(list, highlight){
 }
 
 hooks.openPlace = place => {
+  if(place === cannonIsland){openCannonIsland();return true;}
   if(place.name !== '劍門') return false;
   byId('og-info').textContent = place.info;
   const source = byId('og-source');
@@ -317,7 +322,7 @@ function finishGame(){
   byId('og-final').textContent = score;
   byId('og-rank').textContent = rank >= 0 ? '登上排行榜第 ' + (rank + 1) + ' 名！' : '這次沒擠進前 ' + BOARD_SIZE + ' 名，再挑戰一次吧。';
   byId('og-have').textContent = state.carbide;
-  byId('og-reward-note').textContent = state.carbide >= CANNON_COST ? '電土夠了，回島上放竹筒砲吧！' : '再收集 ' + (CANNON_COST - state.carbide) + ' 個就能放竹筒砲。';
+  byId('og-reward-note').textContent = state.carbide >= CANNON_COST ? '電土夠了，回地圖搭火箭去竹筒炮島吧！' : '再收集 ' + (CANNON_COST - state.carbide) + ' 個就能前往竹筒炮島。';
   renderBoard(byId('og-board2'), entry);
   show('og-result');
   byId('og-again').focus();

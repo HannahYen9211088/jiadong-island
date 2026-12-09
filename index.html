@@ -16,7 +16,7 @@
 
 <header class="hud">
   <div class="hud-left">
-    <div class="hud-card brand"><span class="badge" aria-hidden="true">茄</span><div><h1>茄苳島</h1><p>從活動中心出發，走遍七座島。</p></div></div>
+    <div class="hud-card brand"><span class="badge" aria-hidden="true">茄</span><div><h1>茄苳島</h1><p>從活動中心出發，走遍八座島。</p></div></div>
     <section class="hud-card player" id="explore" hidden aria-label="散步進度">
       <h2 id="welcome" tabindex="-1"></h2>
       <div class="progress-row"><span class="pill" id="count"></span><span class="xp" aria-hidden="true"><i id="progress"></i></span></div>
@@ -28,9 +28,10 @@
 </header>
 
 <nav class="dock" aria-label="景點與視角">
-  <div class="side"><button type="button" class="btn cannon-btn" id="cannon" hidden>放竹筒砲</button><button type="button" class="round-btn" id="edit" title="更換造型" aria-label="更換造型">👕</button></div>
+  <div class="side"><button type="button" class="btn cannon-btn" id="cannon" hidden>我要發射竹筒炮</button><button type="button" class="round-btn" id="edit" title="更換造型" aria-label="更換造型">👕</button></div>
   <div class="spots" id="spots" aria-label="景點清單"></div>
   <div class="camera" role="group" aria-label="地圖視角">
+    <button type="button" class="round-btn" id="game-sound" aria-label="遊戲聲音" aria-pressed="false" title="切換遊戲聲音">🔇</button>
     <button type="button" class="round-btn" id="zoom-in" aria-label="放大地圖">+</button>
     <button type="button" class="round-btn" id="zoom-out" aria-label="縮小地圖">−</button>
     <button type="button" class="round-btn" id="reset-view" aria-label="回到全島" title="回到全島">⌂</button>
@@ -89,6 +90,21 @@
       <ol class="og-board" id="og-board2"></ol>
       <div class="dialogue-actions"><button type="button" class="btn ghost" id="og-back">回島上散步</button><button type="button" class="btn" id="og-again">再玩一次</button></div>
     </section>
+  </div>
+</dialog>
+<dialog id="cannon-island" class="cannon-island" aria-labelledby="cannon-title">
+  <div class="dialogue-box">
+    <h2 id="cannon-title">竹筒炮島</h2>
+    <figure class="cannon-scene" id="cannon-scene">
+      <img src="img/cannon-island.jpg" width="1199" height="1312" alt="花棚下，三支紅頂的竹筒炮斜靠在架上。">
+      <span class="cannon-spark" aria-hidden="true">✦</span>
+      <span class="cannon-bang" aria-hidden="true">碰！</span>
+    </figure>
+    <p id="cannon-message" role="status"></p>
+    <div class="dialogue-actions">
+      <form method="dialog"><button class="btn ghost">繼續散步</button></form>
+      <button type="button" class="btn" id="cannon-ignite">點火</button>
+    </div>
   </div>
 </dialog>
 <script src="island.js"></script>
