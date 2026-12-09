@@ -117,6 +117,7 @@ function enterIsland(){
 
 function updateCount(){
   byId('count').textContent='已走訪 '+visited.size+'／'+places.length+' 個景點';
+  byId('progress').style.setProperty('--progress',visited.size/places.length*100+'%');
   places.forEach((place,index)=>{
     buttons[index].classList.toggle('visited',visited.has(place.name));
     byId('spots').children[index].classList.toggle('visited',visited.has(place.name));
@@ -501,10 +502,10 @@ function drawWorld(now){
   ];
   if(playing&&crossing?.mode!=='滑索') objects.push({...player,draw:(x,y)=>{
     avatar(c,x,y,.76*camera.zoom,profile,facing,walk);
-    c.font='800 13px system-ui';c.textAlign='center';
-    const width=c.measureText(profile.nickname).width+16;
-    rect(c,x-width/2,y-54*camera.zoom,width,20,8,'#244a78');
-    c.fillStyle='#fffef9';c.fillText(profile.nickname,x,y-54*camera.zoom+14);
+    c.font='13px Huninn,"PingFang TC","Noto Sans TC",sans-serif';c.textAlign='center';
+    const width=c.measureText(profile.nickname).width+20;
+    rect(c,x-width/2,y-54*camera.zoom,width,20,10,'#7fd0b8');
+    c.fillStyle='#ffffff';c.fillText(profile.nickname,x,y-54*camera.zoom+14.5);
   }});
   for(const object of objects){
     [object.sx,object.sy]=project(object.x,object.y);

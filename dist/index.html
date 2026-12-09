@@ -1,39 +1,227 @@
 <!doctype html>
 <html lang="zh-Hant">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#62cde9">
 <title>茄苳島｜社區散步</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
 <style>
-:root{font-family:"PingFang TC","Noto Sans TC",system-ui,sans-serif;color:#20375c;background:#f2fbfd;--cream:#fffdf7}
-body{margin:0;background:radial-gradient(ellipse at 15% -15%,#d8fbf4 0,transparent 60%),#f2fbfd}
-*{box-sizing:border-box}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #824dea;outline-offset:3px}
-header,main,footer{width:min(1440px,calc(100% - 60px));margin:auto}header{height:77px;display:flex;align-items:center;justify-content:space-between}header strong{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:900;letter-spacing:.05em}header strong span{background:#37bc67;color:white;border:2px solid #2eab65;border-radius:13px;width:39px;height:39px;display:grid;place-items:center;box-shadow:0 3px 0 #24944e;transform:rotate(-7deg)}header small{color:#476789;font-size:14px;font-weight:750;letter-spacing:.05em}
-main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:22px;margin-top:6px;align-items:start}.world{min-width:0}.map{position:relative;background:#62d2ef;border-radius:28px;overflow:hidden;isolation:isolate;aspect-ratio:900/695;border:3px solid #bcebf3;box-shadow:0 6px 0 #b7e5ee}.map canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}.map canvas.dragging{cursor:grabbing}.title{position:absolute;top:5%;left:5%;pointer-events:none;color:#21517d;z-index:999}.title h1{font-size:clamp(31px,5.1vw,79px);letter-spacing:.07em;margin:0;font-weight:950;line-height:1.04;color:#fffdf3;text-shadow:0 3px #258eba,0 5px #258eba}.title p{font-size:clamp(12px,1.35vw,17px);font-weight:850;letter-spacing:.14em;margin:.72em 0}.pin{--pin:#7357cf;position:absolute;transform:translate(-50%,-50%);white-space:nowrap;border:2px solid #fffdf1;background:#fffdf1;color:#25375a;border-radius:13px;padding:5px 9px 5px 6px;font-size:clamp(11px,1.04vw,15px);font-weight:800;box-shadow:0 3px 0 #27598b32;line-height:1.15;display:flex;align-items:center;gap:5px}.pin::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--pin);flex:none}.pin:hover,.pin:focus-visible,.pin.current{background:#fff0a9;border-color:#fff0a9}.pin:disabled{cursor:default}.pin[data-art=temple],.pin[data-art=shrine]{--pin:#f36f52}.pin[data-art=orchard],.pin[data-art=trees]{--pin:#239e5b}.pin[data-art=shop]{--pin:#e84d86}.pin.visited::before{content:'✓';display:grid;place-items:center;width:13px;height:13px;color:white;background:#188752;font-size:9px}.map .tag{position:absolute;left:4%;bottom:3%;font-size:12px;font-weight:750;color:#21517d;pointer-events:none;z-index:999}
-.camera{position:absolute;z-index:999;bottom:3.2%;right:3%;display:flex;gap:6px}.camera button{display:grid;place-items:center;background:#fffbed;color:#254a72;border:2px solid #fffbed;border-radius:12px;box-shadow:0 3px 0 #289fd0;font-weight:900;font-size:21px;width:40px;height:38px;padding:0}.camera button:last-child{width:auto;padding:0 9px;font-size:13px}.camera button:hover:not(:disabled){background:#fff0a9;border-color:#fff0a9}.camera button:disabled{opacity:.55;cursor:default}
-.legend{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:13px 3px 0;color:#426482;font-size:13px;font-weight:700}
-.panel{border:2px solid #e1dcf3;background:var(--cream);border-radius:25px;padding:21px;box-shadow:0 5px 0 #e5dcf4}.panel h2{font-size:25px;margin:0 0 5px;font-weight:900}.sub{font-size:14px;color:#4b6280;margin:0 0 12px;line-height:1.5}.preview{height:133px;background:radial-gradient(ellipse at 50% 82%,#a386ed 0 13%,transparent 14%),#e8dbff;border-radius:17px;display:grid;place-items:center;margin-bottom:12px;position:relative;overflow:hidden}.preview::before,.preview::after{content:'✦';position:absolute;color:#ac8be9;font-size:24px;top:13%;left:19%}.preview::after{left:auto;right:17%;top:auto;bottom:14%;font-size:18px}.preview canvas{width:127px;height:127px}.form-row{display:flex;gap:10px}.field{display:grid;gap:4px;min-width:0;flex:1;color:#3a5273;font-size:14px;font-weight:750}.field select,.field input:not([type=color]){width:100%;border:2px solid #e8e2f4;border-radius:10px;background:#fffefa;color:#243a5e;padding:5px 8px;min-height:34px}.field select{appearance:none;padding-right:24px;background:#fffefa url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%23365578' stroke-width='2' d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 8px center}.field input[type=color]{padding:2px 4px;height:34px;width:100%;background:#fffefa;border:2px solid #e8e2f4;border-radius:10px;cursor:pointer}.customize{display:grid;grid-template-columns:1.2fr .82fr;gap:6px 10px;margin:8px 0 12px}
-.primary,.secondary{border:0;border-radius:12px;font-weight:850;padding:9px 13px}.primary{background:#7657db;color:white;width:100%;box-shadow:0 4px #5a3db7}.primary:hover{background:#6644d0}.secondary{background:#ede3ff;color:#4f389c}#cancel{margin-top:10px}.spots{display:grid;gap:7px}.spot{display:flex;align-items:center;gap:9px;text-align:left;background:#eff6ff;border:1px solid #dceaf9;border-radius:12px;padding:7px 9px;color:#253f6d;font-weight:750}.spot:hover{background:#e4eeff}.spot span{width:29px;height:29px;display:grid;place-items:center;background:#ffe8ad;border-radius:8px;font-size:16px}.spot.visited::after{content:'✓';margin-left:auto;color:#238452;font-weight:950}.status{min-height:1.4em;color:#476789;font-size:14px;margin:10px 0 0}.guide{margin:10px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}.guide small{color:#425578;font-weight:750}.error{margin:7px 0;color:#a53a54;font-size:14px}.error:empty{display:none}
-dialog{width:min(460px,calc(100% - 36px));border:3px solid #e1d1fc;border-radius:24px;padding:24px;background:var(--cream);color:#253d67;box-shadow:0 8px 0 #8063b8,0 16px 65px #15365865}dialog::backdrop{background:#1b508094}dialog h2{margin:7px 0;font-weight:900}dialog p{line-height:1.72}dialog a{color:#5234ae}dialog .secondary{margin-top:14px}.category{color:#6244b2;font-weight:850}footer{padding:14px 0 24px;color:#4e6987;font-size:13px}[hidden]{display:none!important}
-@media(max-width:1050px){header,main,footer{width:calc(100% - 36px)}main{grid-template-columns:minmax(0,1fr) 315px;gap:14px}.panel{padding:16px}}
-@media(max-width:760px){header,main,footer{width:calc(100% - 24px)}header{height:58px}header strong{font-size:19px}header strong span{width:31px;height:31px}header small{font-size:12px}main{grid-template-columns:1fr;margin-top:4px;gap:12px}.map{border-radius:19px}.panel{border-radius:19px}.legend{font-size:12px;gap:3px 12px}.pin{font-size:10px;padding:3px 5px;gap:3px;border-width:1px}.pin::before{width:6px;height:6px}.map .tag{font-size:10px}.camera button{width:32px;height:31px;font-size:18px}.camera button:last-child{font-size:11px}.title p{font-size:11px}}
-.transport-key{position:absolute;z-index:998;top:5%;right:4%;display:flex;gap:7px;color:#29517b;font-size:13px;font-weight:850}.transport-key span{display:flex;align-items:center;gap:5px;background:#ffffffb8;padding:5px 8px;border-radius:10px}.transport-key span::before{content:'';width:14px;height:5px;background:#ca8751;border-radius:4px}.transport-key span+span::before{background:#7657bd;height:3px}.travel-method{margin-left:auto;font-weight:750;color:#486487;background:#fffef3;padding:3px 7px;border-radius:7px;white-space:nowrap}.spot.visited::after{margin-left:0}.pin[data-transport="主島"]{background:#fff1b6;border-color:#fff1b6;--pin:#9158c4}.pin[data-transport="滑索"]{--pin:#8255be}@media(max-width:650px){.transport-key{font-size:10px;right:3%;gap:4px}.transport-key span{padding:4px 5px}.transport-key span::before{width:8px}}
+/* 介面風格：圓潤紙卡、暖棕字、薄荷與暖黃點綴、按鈕底下有一條厚陰影 */
+:root{
+  --ink:#6f5a41;--ink-soft:#9a8569;--paper:#fdf8e8;--paper-2:#f6eed6;--line:#e8dcc0;
+  --mint:#7fd0b8;--mint-dark:#5cb89e;--sun:#f7d560;--sun-dark:#dfb73f;--coral:#ee8d78;--sky:#8fc9f0;
+  --shadow:0 4px 0 rgba(150,125,85,.18),0 8px 18px rgba(90,70,40,.16);
+  --font:Huninn,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:linear-gradient(140deg,#86e1f6 10%,#3dc3ea 90%) fixed;color:var(--ink);font-family:var(--font);font-size:15px;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}input{user-select:text;-webkit-user-select:text}
+h1,h2,p{margin:0}[hidden]{display:none!important}
+:focus-visible{outline:3px solid #4aa3c4;outline-offset:2px}
+
+/* ---------- 地圖：滿版，海的顏色延伸到畫面邊緣 ---------- */
+.world{position:fixed;inset:0;overflow:hidden}
+.map{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100dvh * 1.25));aspect-ratio:900/720;isolation:isolate}
+/* 直式手機：把島放大一點，四周的海裁掉 */
+@media(max-aspect-ratio:3/4){.map{width:min(108vw,calc(100dvh * 1.25));top:46%}}
+/* 地圖邊緣淡出，跟背景的海接在一起 */
+.map canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(transparent,#000 7%,#000 93%,transparent);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(transparent,#000 7%,#000 93%,transparent);mask-composite:intersect}
+.map canvas.dragging{cursor:grabbing}
+
+/* 景點名牌：浮在島上的圓角小標籤 */
+.pin{--pin:#9a8569;position:absolute;transform:translate(-50%,-50%);white-space:nowrap;border:0;background:rgba(253,248,232,.94);color:var(--ink);border-radius:999px;padding:2px 11px 2px 6px;font-size:clamp(11px,1.05vw,14px);line-height:20px;box-shadow:0 2px 5px rgba(90,70,40,.22);display:flex;align-items:center;gap:5px;transition:background-color .12s ease,transform .08s ease}
+.pin::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--pin);flex:none}
+@media(hover:hover){.pin:hover:not(:disabled){background:var(--sun)}}
+.pin:focus-visible,.pin.current{background:var(--sun)}
+.pin:disabled{cursor:default}
+.pin[data-art=temple],.pin[data-art=shrine]{--pin:var(--coral)}
+.pin[data-art=orchard],.pin[data-art=trees]{--pin:var(--mint-dark)}
+.pin[data-art=shop]{--pin:#e7a6d8}
+.pin[data-art=hall]{--pin:var(--sky)}
+.pin.visited{background:var(--mint);color:#fff}
+.pin.visited::before{content:'✓';display:grid;place-items:center;width:14px;height:14px;color:var(--mint-dark);background:#fff;font-size:10px}
+
+/* ---------- 上方資訊卡 ---------- */
+.hud{position:fixed;z-index:10;top:calc(10px + var(--safe-t));left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+.hud-left,.hud-right{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0}
+.hud-right{align-items:flex-end}
+.hud-card{display:flex;align-items:center;gap:9px;background:var(--paper);border-radius:20px;box-shadow:var(--shadow);pointer-events:auto}
+.brand{padding:6px 16px 7px 7px}
+.badge{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:14px;background:var(--mint);color:#fff;font-size:21px;box-shadow:0 3px 0 var(--mint-dark);transform:rotate(-6deg)}
+.brand h1{font-size:22px;font-weight:400;letter-spacing:.08em;line-height:1.15;color:var(--mint-dark)}
+.brand p{font-size:12px;color:var(--ink-soft);letter-spacing:.06em}
+.player{padding:6px 14px 8px;min-width:200px;flex-direction:column;align-items:stretch;gap:4px}
+.player h2{font-size:15px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px;outline:0}
+.progress-row{display:flex;align-items:center;gap:7px}
+.pill{flex:none;padding:0 8px;border-radius:8px;background:var(--mint);color:#fff;font-size:11.5px;line-height:18px}
+.xp{flex:1;height:8px;background:var(--line);border-radius:5px;overflow:hidden}
+.xp i{display:block;height:100%;width:var(--progress,0%);background:var(--sun);border-radius:5px;transition:width .3s ease}
+.transport-key{gap:12px;padding:6px 14px;font-size:13px}
+.transport-key span{display:flex;align-items:center;gap:6px}
+.transport-key span::before{content:"";width:16px;height:6px;background:#ca8751;border-radius:4px}
+.transport-key span+span::before{background:#7657bd;height:3px}
+.help{padding:6px 14px;font-size:12.5px;line-height:1.45;color:var(--ink-soft);text-align:right;max-width:260px}
+
+/* ---------- 下方列：景點卡片＋圓形按鈕 ---------- */
+.dock{position:fixed;z-index:10;left:10px;right:10px;bottom:calc(10px + var(--safe-b));display:flex;align-items:flex-end;justify-content:space-between;gap:8px;pointer-events:none}
+.round-btn{pointer-events:auto;width:54px;height:54px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:var(--paper);box-shadow:var(--shadow);font-size:24px;line-height:1;transition:transform .08s ease,background-color .12s ease}
+.round-btn:active:not(:disabled){transform:scale(.94)}
+@media(hover:hover){.round-btn:hover:not(:disabled){background:#fff}}
+.round-btn:disabled{opacity:.5;cursor:default}
+.round-btn small{display:block;font-size:10.5px;margin-top:-4px}
+.spots{pointer-events:auto;flex:1;min-width:0;display:flex;gap:6px;padding:4px 3px 7px;overflow-x:auto;scrollbar-width:none;justify-content:safe center}
+.spots::-webkit-scrollbar{display:none}
+.spot{position:relative;flex:none;width:78px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 3px 6px;border:0;background:var(--paper);border-radius:18px;box-shadow:0 3px 0 rgba(150,125,85,.22),0 5px 10px rgba(90,70,40,.14);font-size:12px;line-height:1.25;text-align:center;transition:transform .08s ease,background-color .12s ease}
+.spot span{font-size:24px;line-height:1.2}
+.spot:active{transform:translateY(2px)}
+@media(hover:hover){.spot:hover{background:#fff9e4}}
+.spot.visited{background:#eaf6e4}
+.spot.visited::after{content:'✓';position:absolute;top:-5px;right:-3px;width:19px;height:19px;display:grid;place-items:center;border-radius:50%;background:var(--mint);color:#fff;font-size:11px;box-shadow:0 2px 0 var(--mint-dark)}
+.camera{display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.camera .round-btn{width:46px;height:46px;font-size:22px}
+.side{display:flex;flex-direction:column;gap:6px;align-items:center}
+
+/* 提示列：深棕半透明，浮在下方列上面 */
+.status{position:fixed;z-index:11;left:50%;bottom:calc(98px + var(--safe-b));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);padding:7px 16px;background:rgba(111,90,65,.92);color:#fff8ea;border-radius:16px;font-size:14px;text-align:center;pointer-events:none;animation:bob 1.8s ease-in-out infinite}
+.status:empty{display:none}
+@keyframes bob{50%{transform:translate(-50%,-4px)}}
+.tag{position:fixed;z-index:9;left:50%;transform:translateX(-50%);top:calc(10px + var(--safe-t));padding:2px 12px;border-radius:999px;background:rgba(253,248,232,.7);font-size:11.5px;color:var(--ink-soft);pointer-events:none;white-space:nowrap}
+
+/* ---------- 捏角色：置中的大紙卡 ---------- */
+.setup-wrap{position:fixed;z-index:30;inset:0;display:grid;place-items:center;padding:16px;overflow-y:auto;background:rgba(70,90,80,.28)}
+.card{width:min(430px,100%);padding:22px 24px 16px;background:var(--paper);border-radius:40px;box-shadow:0 6px 0 rgba(150,125,85,.24),0 18px 44px rgba(50,80,70,.3)}
+.card h2{text-align:center;font-size:30px;font-weight:400;letter-spacing:.08em;color:var(--mint-dark)}
+.tagline{margin:4px 0 12px;text-align:center;color:var(--ink-soft);font-size:14px}
+.preview{height:136px;background:radial-gradient(ellipse at 50% 84%,#e8dcc0 0 15%,transparent 16%),var(--paper-2);border-radius:24px;display:grid;place-items:center;margin-bottom:12px;position:relative;overflow:hidden}
+.preview::before,.preview::after{content:'✦';position:absolute;color:var(--sun);font-size:24px;top:13%;left:19%}
+.preview::after{left:auto;right:17%;top:auto;bottom:14%;font-size:18px;color:var(--mint)}
+.preview canvas{width:130px;height:130px}
+.form-row{display:flex;gap:10px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1;font-size:13.5px}
+.field select,.field input:not([type=color]){width:100%;min-width:0;min-height:40px;padding:6px 14px;background:#fff;border:2px solid var(--line);border-radius:999px;font-size:16px}
+.field select{appearance:none;padding-right:30px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%239a8569' stroke-width='2' d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center;cursor:pointer}
+.field input::placeholder{color:#bdae95}
+.field select:focus,.field input:focus{border-color:var(--mint);outline:0}
+.field input[type=color]{height:40px;width:100%;padding:3px 6px;background:#fff;border:2px solid var(--line);border-radius:999px;cursor:pointer}
+.field input[type=color]::-webkit-color-swatch-wrapper{padding:2px}
+.field input[type=color]::-webkit-color-swatch{border:0;border-radius:999px}
+.field input[type=color]::-moz-color-swatch{border:0;border-radius:999px}
+.customize{display:grid;grid-template-columns:1.25fr .8fr;gap:6px 10px;margin:8px 0 10px}
+.error{min-height:20px;color:#bb5a44;font-size:14px}
+.error:empty{min-height:0}
+.fine{margin:10px 0 0;text-align:center;font-size:12.5px;color:var(--ink-soft)}
+
+/* ---------- 按鈕 ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 20px;border:0;border-radius:999px;background:var(--sun);box-shadow:0 3px 0 var(--sun-dark);white-space:nowrap;transition:transform .06s ease,box-shadow .06s ease,background-color .12s ease}
+@media(hover:hover){.btn:hover:not(:disabled){background:#fadf7c}}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 0 0 var(--sun-dark)}
+.btn.wide{width:100%}.btn.big{min-height:52px;font-size:18px}
+.btn.ghost{background:#fff;box-shadow:0 3px 0 var(--line)}
+@media(hover:hover){.btn.ghost:hover:not(:disabled){background:#fffdf6}}
+.btn.ghost:active{box-shadow:0 0 0 var(--line)}
+#cancel{margin-top:8px}
+
+/* ---------- 景點介紹：對話框 ---------- */
+dialog{width:min(560px,calc(100vw - 20px));margin:auto auto calc(14px + var(--safe-b));padding:0;border:0;background:none;color:var(--ink);overflow:visible}
+dialog[open]{animation:pop-in .18s cubic-bezier(.3,1.5,.6,1)}
+@keyframes pop-in{from{transform:translateY(16px) scale(.96);opacity:0}}
+dialog::backdrop{background:rgba(70,90,80,.3)}
+.dialogue-box{position:relative;padding:30px 26px 18px;background:var(--paper);border-radius:46px 46px 40px 40px/40px 40px 46px 46px;box-shadow:var(--shadow)}
+.dialogue-name{position:absolute;top:-14px;left:28px;margin:0;padding:3px 18px;border-radius:999px;background:var(--sun);font-size:17px;font-weight:400;transform:rotate(-3deg);box-shadow:0 2px 5px rgba(90,70,40,.2)}
+.category{display:inline-block;margin-bottom:6px;padding:0 9px;border-radius:8px;background:var(--mint);color:#fff;font-size:12px;line-height:20px}
+dialog p{font-size:16.5px;line-height:1.65}
+dialog a{display:inline-block;margin-top:8px;color:var(--ink);text-underline-offset:3px;font-size:14px}
+.dialogue-actions{display:flex;justify-content:flex-end;margin-top:10px}
+
+/* ---------- 平板 ---------- */
+@media(max-width:900px){.transport-key{gap:12px;padding:6px 14px;font-size:13px}
+.transport-key span{display:flex;align-items:center;gap:6px}
+.transport-key span::before{content:"";width:16px;height:6px;background:#ca8751;border-radius:4px}
+.transport-key span+span::before{background:#7657bd;height:3px}
+.help{display:none}}
+/* ---------- 手機 ---------- */
+@media(max-width:560px){
+  .hud{top:calc(6px + var(--safe-t));left:6px;right:6px;gap:5px}
+  .hud-card{border-radius:14px}
+  .brand{padding:4px 10px 4px 4px;gap:6px}
+  .badge{width:28px;height:28px;font-size:15px;border-radius:10px}
+  .brand h1{font-size:17px}.brand p{display:none}
+  .player{min-width:0;padding:4px 10px 6px}
+  .player h2{font-size:13px;max-width:150px}
+  .pill{font-size:10px;line-height:15px;padding:0 5px}.xp{height:6px}
+  .transport-key{padding:4px 9px;font-size:11px;gap:8px}.transport-key span::before{width:10px}
+  .tag{top:auto;bottom:calc(84px + var(--safe-b));font-size:10px}
+  .dock{left:6px;right:6px;bottom:calc(6px + var(--safe-b));gap:5px}
+  .spot{width:60px;border-radius:14px;padding:4px 2px;font-size:10.5px}
+  .spot span{font-size:19px}
+  .round-btn{width:46px;height:46px;font-size:20px}
+  .camera .round-btn{width:40px;height:40px;font-size:19px}
+  .status{bottom:calc(112px + var(--safe-b));font-size:12.5px;padding:6px 12px}
+  .card{border-radius:30px;padding:18px 16px 12px}.card h2{font-size:25px}
+  .preview{height:112px}.preview canvas{width:108px;height:108px}
+  dialog p{font-size:15.5px}
+}
+body:not(.playing) .dock,body:not(.playing) .status{visibility:hidden}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<header><strong><span aria-hidden="true">茄</span> 茄苳島</strong><small>彰化大村・社區散步</small></header>
-<main>
+<body>
 <section class="world" aria-label="茄苳島地圖">
-<div class="map" id="map"><canvas id="world" width="1350" height="1080" aria-label="茄苳島步行地圖"></canvas><div class="title"><h1>茄苳島</h1><p>從活動中心出發，走遍七座島。</p></div><div class="transport-key" aria-label="交通圖例"><span>木橋</span><span>滑索</span></div><div class="camera" role="group" aria-label="地圖視角"><button type="button" id="zoom-out" aria-label="縮小地圖">−</button><button type="button" id="zoom-in" aria-label="放大地圖">+</button><button type="button" id="reset-view">回到全島</button></div><span class="tag">景點位置為遊戲示意</span></div>
-<div class="legend"><span>拖曳旋轉 · 滾輪或按鈕縮放</span><span>點島嶼前往 · 方向鍵在島上散步</span></div>
+  <div class="map" id="map"><canvas id="world" width="1350" height="1080" aria-label="茄苳島步行地圖"></canvas></div>
 </section>
-<aside class="panel">
-<section id="setup">
-<h2 id="setup-title">捏出你的角色</h2><p class="sub">取個綽號，從活動中心主島開始散步。</p>
-<div class="preview"><canvas id="portrait" width="260" height="260" aria-label="角色即時預覽"></canvas></div>
-<form id="character"><div class="form-row"><label class="field" style="flex:2">綽號<input id="nickname" maxlength="16" placeholder="最多 16 字" required></label><label class="field">角色<select id="body"><option>男生</option><option>女生</option></select></label></div><div class="customize" id="customize"></div><p id="error" class="error" role="alert"></p><button class="primary" type="submit" id="enter">登上茄苳島</button><button class="secondary" type="button" id="cancel" hidden>取消更衣</button></form>
-</section>
-<section id="explore" hidden><h2 id="welcome" tabindex="-1"></h2><p class="sub">點選景點，角色會經過主島，搭滑索或走木橋前往。</p><div class="guide"><small id="count"></small><button type="button" class="secondary" id="edit">更換造型</button></div><div class="spots" id="spots"></div><p class="status" role="status" id="status"></p></section>
-</aside>
-</main>
-<footer>綽號、造型和走訪紀錄儲存在目前的瀏覽器。</footer>
-<dialog id="dialog" aria-labelledby="spot-title"><div class="category" id="category"></div><h2 id="spot-title"></h2><p id="description"></p><a id="source" target="_blank" rel="noopener">查看資料來源</a><form method="dialog"><button class="secondary">繼續散步</button></form></dialog>
+<span class="tag">景點位置為遊戲示意</span>
+
+<header class="hud">
+  <div class="hud-left">
+    <div class="hud-card brand"><span class="badge" aria-hidden="true">茄</span><div><h1>茄苳島</h1><p>從活動中心出發，走遍七座島。</p></div></div>
+    <section class="hud-card player" id="explore" hidden aria-label="散步進度">
+      <h2 id="welcome" tabindex="-1"></h2>
+      <div class="progress-row"><span class="pill" id="count"></span><span class="xp" aria-hidden="true"><i id="progress"></i></span></div>
+    </section>
+  </div>
+  <div class="hud-right"><div class="hud-card transport-key" aria-label="交通圖例"><span>木橋</span><span>滑索</span></div><p class="hud-card help">拖曳旋轉・滾輪縮放<br>點島嶼前往・方向鍵在島上散步</p></div>
+</header>
+
+<nav class="dock" aria-label="景點與視角">
+  <div class="side"><button type="button" class="round-btn" id="edit" title="更換造型" aria-label="更換造型">👕</button></div>
+  <div class="spots" id="spots" aria-label="景點清單"></div>
+  <div class="camera" role="group" aria-label="地圖視角">
+    <button type="button" class="round-btn" id="zoom-in" aria-label="放大地圖">+</button>
+    <button type="button" class="round-btn" id="zoom-out" aria-label="縮小地圖">−</button>
+    <button type="button" class="round-btn" id="reset-view" aria-label="回到全島" title="回到全島">⌂</button>
+  </div>
+</nav>
+<p class="status" role="status" id="status"></p>
+
+<div class="setup-wrap" id="setup">
+  <section class="card" aria-labelledby="setup-title">
+    <h2 id="setup-title">捏出你的角色</h2><p class="tagline">取個綽號，從活動中心主島開始散步。</p>
+    <div class="preview"><canvas id="portrait" width="260" height="260" aria-label="角色即時預覽"></canvas></div>
+    <form id="character">
+      <div class="form-row"><label class="field" style="flex:2">綽號<input id="nickname" maxlength="16" placeholder="最多 16 字" required></label><label class="field">角色<select id="body"><option>男生</option><option>女生</option></select></label></div>
+      <div class="customize" id="customize"></div>
+      <p id="error" class="error" role="alert"></p>
+      <button class="btn wide big" type="submit" id="enter">登上茄苳島</button>
+      <button class="btn ghost wide" type="button" id="cancel" hidden>取消更衣</button>
+    </form>
+    <p class="fine">綽號、造型和走訪紀錄儲存在目前的瀏覽器。</p>
+  </section>
+</div>
+
+<dialog id="dialog" aria-labelledby="spot-title">
+  <div class="dialogue-box">
+    <h2 class="dialogue-name" id="spot-title"></h2>
+    <span class="category" id="category"></span>
+    <p id="description"></p>
+    <a id="source" target="_blank" rel="noopener">查看資料來源</a>
+    <form method="dialog" class="dialogue-actions"><button class="btn">繼續散步</button></form>
+  </div>
+</dialog>
 <script src="island.js"></script>
+</body>
 </html>
