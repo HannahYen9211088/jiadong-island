@@ -2,27 +2,29 @@
 
 彰化大村茄苳社區的互動式散步地圖。捏好角色後，從活動中心主島搭滑索或走木橋到六座景點島。
 
-[開啟茄苳島官網](https://jiadong-island.iridescenthinny5.chatgpt.site/)
+[開啟茄苳島官網](https://hannahyen9211088.github.io/jiadong-island/)
 
 ## 本機預覽
 
-在儲存庫根目錄執行 `python3 -m http.server 8000 --directory dist`，再用瀏覽器開啟 `http://localhost:8000`。網站使用 HTML、CSS 和原生 JavaScript，無需安裝套件。
+在儲存庫根目錄執行 `python3 -m http.server 8000`，再用瀏覽器開啟 `http://localhost:8000`。網站使用 HTML、CSS 和原生 JavaScript，無需安裝套件。
 
-- `dist/index.html` 包含頁面結構與樣式。
-- `dist/island.js` 包含地圖繪製、角色、行走邏輯與景點資料。
+- `index.html` 包含頁面結構。
+- `style.css` 包含地圖介面、角色編輯器與響應式樣式。
+- `island.js` 包含地圖繪製、角色、行走邏輯與景點資料。
 
 ## 協作
 
 歡迎在 Issues 提出景點資料修訂或功能建議。要修改程式，可以 Fork 此儲存庫、建立分支，再向 `main` 送出 Pull Request。修改景點時請附上來源，修改互動時請描述測試方式。
 
-GitHub 保存原始碼及版本。官網由 Sites 部署，GitHub 合併後需另外發布官網。
+GitHub 是原始碼與版本的來源。GitHub Pages 從 `main` 分支的根目錄發布，合併程式碼後會自動部署。
 
 ## 版本
 
-GitHub 的歷史快照保存在 `versions/` 分支。離線 Git 備份使用同名版本標籤。
+GitHub 的歷史快照保存在 `versions/` 分支。
 
 - `v0.1.0` 初版，包含捏角色、登島與七個景點。
 - `v0.1.1` 景點資料查核與修訂。
 - `v0.2.0` 等角島嶼改版，加入拖曳旋轉、縮放與地標互動。
 - `v0.3.0` 群島版，活動中心主島以四座木橋和兩條滑索串聯六座景點島。
 - `v0.3.1` 介面改版，參考豆苗島的風格：滿版地圖、圓角紙卡資訊列、下方景點卡片、對話框式景點介紹，手機版重新排版。
+- `v0.3.2` 專案移到 GitHub Pages，將 HTML、CSS 和 JavaScript 拆成獨立檔案。
