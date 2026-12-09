@@ -38,6 +38,8 @@ let facing = 1;
 let walk = 0;
 const keys = new Set();
 const buttons = [];
+// 給其他玩法（orchard.js）接上的掛勾
+const hooks = {objects:()=>[], openPlace:()=>false, step:()=>{}};
 
 function persist(){
   try {localStorage.setItem(storageKey,JSON.stringify({profile,visited:[...visited]}));} catch {}
@@ -129,6 +131,7 @@ function openPlace(place){
   persist();
   updateCount();
   byId('status').textContent='抵達 '+place.name;
+  if(hooks.openPlace(place))return;
   byId('category').textContent=place.type;
   byId('spot-title').textContent=place.name;
   byId('description').textContent=place.info;
@@ -498,7 +501,8 @@ function drawWorld(now){
   links.filter(link=>link.kind==='滑索').forEach(link=>drawZipline(c,link));
   const objects=[
     ...plants.map(p=>({...p,draw:(x,y)=>fatTree(c,x,y,p.size*camera.zoom,p.variant)})),
-    ...places.map(p=>({...p,draw:()=>drawPlace(c,p)}))
+    ...places.map(p=>({...p,draw:()=>drawPlace(c,p)})),
+    ...hooks.objects(c,now)
   ];
   if(playing&&crossing?.mode!=='滑索') objects.push({...player,draw:(x,y)=>{
     avatar(c,x,y,.76*camera.zoom,profile,facing,walk);
@@ -594,7 +598,7 @@ let crossing;
 let lastFrame=0;
 let wasNear=hub;
 const movement=new Map([['arrowleft',[-1,0]],['a',[-1,0]],['arrowright',[1,0]],['d',[1,0]],['arrowup',[0,-1]],['w',[0,-1]],['arrowdown',[0,1]],['s',[0,1]]]);
-function active(){return playing&&byId('setup').hidden&&!dialog.open;}
+function active(){return playing&&byId('setup').hidden&&!document.querySelector('dialog[open]');}
 
 function crossingStep(link,returning){
   return {mode:link.kind,from:returning?link.outer:link.inner,to:returning?link.inner:link.outer,link};
@@ -679,7 +683,7 @@ function updateMovement(now,dt){
     player={...destination.to};
     finishStep();
   }
-  if(!destination&&!dialog.open){
+  if(!destination&&!document.querySelector('dialog[open]')){
     const nearby=places.find(p=>Math.hypot(p.x-player.x,p.y+30-player.y)<18);
     if(nearby&&nearby!==wasNear){keys.clear();openPlace(nearby);}
     wasNear=nearby;
@@ -688,7 +692,7 @@ function updateMovement(now,dt){
 function frame(now){
   const dt=Math.min((now-lastFrame)/1000,.04);
   lastFrame=now;
-  if(active())updateMovement(now,dt);
+  if(active()){updateMovement(now,dt);hooks.step(dt,now);}
   drawWorld(now);
   requestAnimationFrame(frame);
 }

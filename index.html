@@ -20,13 +20,15 @@
     <section class="hud-card player" id="explore" hidden aria-label="散步進度">
       <h2 id="welcome" tabindex="-1"></h2>
       <div class="progress-row"><span class="pill" id="count"></span><span class="xp" aria-hidden="true"><i id="progress"></i></span></div>
+      <div class="carbide-row" id="carbide-card"><img src="img/carbide.png" alt="" width="26" height="25"><span>電土 <b id="carbide-count">0／10</b></span><span class="xp" aria-hidden="true"><i id="carbide-bar"></i></span></div>
+      <small class="carbide-note" id="carbide-note"></small>
     </section>
   </div>
   <div class="hud-right"><div class="hud-card transport-key" aria-label="交通圖例"><span>木橋</span><span>滑索</span></div><p class="hud-card help">拖曳旋轉・滾輪縮放<br>點島嶼前往・方向鍵在島上散步</p></div>
 </header>
 
 <nav class="dock" aria-label="景點與視角">
-  <div class="side"><button type="button" class="round-btn" id="edit" title="更換造型" aria-label="更換造型">👕</button></div>
+  <div class="side"><button type="button" class="btn cannon-btn" id="cannon" hidden>放竹筒砲</button><button type="button" class="round-btn" id="edit" title="更換造型" aria-label="更換造型">👕</button></div>
   <div class="spots" id="spots" aria-label="景點清單"></div>
   <div class="camera" role="group" aria-label="地圖視角">
     <button type="button" class="round-btn" id="zoom-in" aria-label="放大地圖">+</button>
@@ -60,6 +62,36 @@
     <form method="dialog" class="dialogue-actions"><button class="btn">繼續散步</button></form>
   </div>
 </dialog>
+<dialog id="orchard" class="orchard" aria-labelledby="orchard-title">
+  <div class="dialogue-box">
+    <h2 class="dialogue-name" id="orchard-title">劍門・摘橘子競賽</h2>
+    <section id="og-intro">
+      <span class="category">生態花果園</span>
+      <p id="og-info"></p>
+      <a id="og-source" target="_blank" rel="noopener">查看資料來源</a>
+      <ul class="og-rules">
+        <li><i class="og-dot ripe"></i>橘子 +1</li><li><i class="og-dot gold"></i>金橘子 +3</li><li><i class="og-dot green"></i>青橘子 −1</li>
+      </ul>
+      <p class="og-hint">30 秒內點樹上的橘子，玩完一次就能得到 1 個電土。</p>
+      <h3>排行榜</h3>
+      <ol class="og-board" id="og-board"></ol>
+      <div class="dialogue-actions"><button type="button" class="btn ghost" id="og-leave">回島上散步</button><button type="button" class="btn" id="og-start">開始摘橘子</button></div>
+    </section>
+    <section id="og-play" hidden>
+      <div class="og-bar"><span>剩 <b id="og-time">30</b> 秒</span><span>得分 <b id="og-score">0</b></span></div>
+      <div class="og-tree" id="og-tree"><div class="og-count" id="og-count" aria-live="assertive"></div></div>
+    </section>
+    <section id="og-result" hidden>
+      <p class="og-big">得到 <b id="og-final">0</b> 分</p>
+      <p class="og-hint" id="og-rank"></p>
+      <div class="og-reward"><img src="img/carbide.png" alt="電土" width="64" height="61"><div><b>獲得 1 個電土！</b><br>目前 <b id="og-have"></b>／10，<span id="og-reward-note"></span></div></div>
+      <h3>排行榜</h3>
+      <ol class="og-board" id="og-board2"></ol>
+      <div class="dialogue-actions"><button type="button" class="btn ghost" id="og-back">回島上散步</button><button type="button" class="btn" id="og-again">再玩一次</button></div>
+    </section>
+  </div>
+</dialog>
 <script src="island.js"></script>
+<script src="orchard.js"></script>
 </body>
 </html>
