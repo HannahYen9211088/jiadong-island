@@ -1,0 +1,98 @@
+-- 現場拍照打卡（v0.5.0）
+-- 在 multiplayer.sql 之後執行。照片放在私人 bucket，玩家只能讀寫自己的「玩家 ID/」資料夾。
+-- 打卡紀錄只能經由 submit_jiadong_checkin 寫入，資料庫會用景點座標再驗證一次距離。
+-- 不保存玩家的經緯度，只記錄與景點的距離和定位誤差。
+
+create table jiadong_private.checkin_spots (
+  landmark smallint primary key check (landmark between 0 and 6),
+  name text not null,
+  lat double precision not null,
+  lng double precision not null,
+  radius_m integer not null check (radius_m between 50 and 1000)
+);
+alter table jiadong_private.checkin_spots enable row level security;
+grant select on jiadong_private.checkin_spots to service_role;
+
+-- 與 checkin.js 的 checkinSpots 保持一致；到現場校正後兩邊一起更新。
+insert into jiadong_private.checkin_spots (landmark, name, lat, lng, radius_m) values
+  (0, '茄苳社區活動中心', 24.008643, 120.538877, 200),
+  (1, '杏林宮',         24.008369, 120.540115, 200),
+  (2, '福林宮',         24.012200, 120.539200, 400),
+  (3, '劍門',           24.007778, 120.534417, 250),
+  (4, '夫妻樹',         24.012200, 120.539200, 400),
+  (5, '再發商店',       24.008000, 120.539800, 250),
+  (6, '淑女祠',         24.013176, 120.537129, 200);
+
+create table public.jiadong_checkins (
+  player_id uuid not null references auth.users(id) on delete cascade,
+  landmark smallint not null check (landmark between 0 and 6),
+  photo_path text not null check (char_length(photo_path) <= 200),
+  distance_m integer not null check (distance_m >= 0),
+  accuracy_m integer not null check (accuracy_m between 0 and 150),
+  checked_at timestamptz not null default now(),
+  primary key (player_id, landmark)
+);
+alter table public.jiadong_checkins enable row level security;
+revoke all on public.jiadong_checkins from anon, authenticated;
+grant select on public.jiadong_checkins to authenticated;
+create policy own_checkin_select on public.jiadong_checkins for select to authenticated
+  using ((select auth.uid()) = player_id);
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('jiadong-checkins', 'jiadong-checkins', false, 2097152, array['image/jpeg'])
+on conflict (id) do nothing;
+
+create policy jiadong_checkin_photo_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'jiadong-checkins' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy jiadong_checkin_photo_select on storage.objects for select to authenticated
+  using (bucket_id = 'jiadong-checkins' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy jiadong_checkin_photo_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'jiadong-checkins' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+create function jiadong_private.submit_checkin(spot integer, lat double precision, lng double precision, accuracy double precision, photo text)
+returns integer
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  account_id uuid := auth.uid();
+  target jiadong_private.checkin_spots;
+  meters double precision;
+begin
+  if account_id is null then raise exception 'Sign in required' using errcode = '42501'; end if;
+  select * into target from jiadong_private.checkin_spots where landmark = spot;
+  if not found then raise exception 'Unknown landmark'; end if;
+  if lat is null or lng is null or lat not between -90 and 90 or lng not between -180 and 180 then
+    raise exception 'Invalid location';
+  end if;
+  if accuracy is null or accuracy < 0 or accuracy > 150 then raise exception 'Location not precise enough'; end if;
+  if photo is null or split_part(photo, '/', 1) <> account_id::text or not exists (
+    select 1 from storage.objects where bucket_id = 'jiadong-checkins' and name = photo
+  ) then
+    raise exception 'Photo required';
+  end if;
+  meters := 2 * 6371000 * asin(sqrt(
+    power(sin(radians(lat - target.lat) / 2), 2)
+    + cos(radians(target.lat)) * cos(radians(lat)) * power(sin(radians(lng - target.lng) / 2), 2)
+  ));
+  if meters - least(accuracy, 50) > target.radius_m then
+    raise exception 'Too far from landmark' using errcode = '22023';
+  end if;
+  insert into public.jiadong_checkins as checkins (player_id, landmark, photo_path, distance_m, accuracy_m)
+  values (account_id, spot, photo, round(meters), round(accuracy))
+  on conflict (player_id, landmark) do update
+  set photo_path = excluded.photo_path,
+      distance_m = excluded.distance_m,
+      accuracy_m = excluded.accuracy_m,
+      checked_at = now();
+  return round(meters)::integer;
+end;
+$$;
+revoke all on function jiadong_private.submit_checkin(integer, double precision, double precision, double precision, text) from public, anon, authenticated;
+grant execute on function jiadong_private.submit_checkin(integer, double precision, double precision, double precision, text) to authenticated;
+
+create function public.submit_jiadong_checkin(spot integer, lat double precision, lng double precision, accuracy double precision, photo text)
+returns integer
+language sql security invoker set search_path = ''
+as $$ select jiadong_private.submit_checkin(spot, lat, lng, accuracy, photo); $$;
+revoke all on function public.submit_jiadong_checkin(integer, double precision, double precision, double precision, text) from public, anon;
+grant execute on function public.submit_jiadong_checkin(integer, double precision, double precision, double precision, text) to authenticated;

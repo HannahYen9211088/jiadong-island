@@ -19,6 +19,8 @@ const feedback = byId('puzzle-feedback');
 const clue = byId('memory-clue');
 const pieces = new Set();
 const placed = new Set();
+// 已答對線索、但還沒完成現場打卡的景點。
+const solved = new Set();
 let selectedPiece;
 let illustration;
 
@@ -30,11 +32,14 @@ try {
   for(const index of savedPuzzle?.placed ?? []){
     if(pieces.has(index)) placed.add(index);
   }
+  for(const index of savedPuzzle?.solved ?? []){
+    if(Number.isInteger(index) && clues[index]) solved.add(index);
+  }
 } catch {}
 
 function savePuzzle(){
   try {
-    localStorage.setItem(puzzleKey, JSON.stringify({pieces:[...pieces], placed:[...placed]}));
+    localStorage.setItem(puzzleKey, JSON.stringify({pieces:[...pieces], placed:[...placed], solved:[...solved]}));
   } catch {}
 }
 
@@ -45,6 +50,7 @@ function updateJournalButton(){
 }
 updateJournalButton();
 
+// 線索答對、現場打卡都完成，才收下這個景點的拼圖片。
 hooks.clue = (place, host) => {
   const index = landmarks.indexOf(place);
   const entry = clues[index];
@@ -53,8 +59,42 @@ hooks.clue = (place, host) => {
   const result = byId('clue-result');
   byId('clue-question').textContent = entry.question;
   options.replaceChildren();
-  result.textContent = pieces.has(index) ? '已收錄這裡的拼圖片。' : '';
-  if(pieces.has(index)) return;
+  result.textContent = '';
+
+  function showSteps(){
+    const clueDone = solved.has(index) || pieces.has(index);
+    byId('step-clue').classList.toggle('done', clueDone);
+    byId('step-checkin').classList.toggle('done', hooks.checkinDone(index));
+  }
+
+  function tryAward(){
+    showSteps();
+    if(pieces.has(index) || !solved.has(index)) return;
+    if(!hooks.checkinDone(index)){
+      result.textContent = '答對了！再到現場拍照打卡，就能拿到「'+place.name+'」的拼圖片。';
+      return;
+    }
+    pieces.add(index);
+    savePuzzle();
+    updateJournalButton();
+    result.textContent = pieces.size === clues.length
+      ? '七片都找到了！回到地圖，打開「我的旅遊拼圖」。'
+      : '找到「'+place.name+'」的拼圖片！';
+    result.tabIndex = -1;
+    result.focus();
+  }
+
+  hooks.renderCheckin(index, tryAward);
+  if(pieces.has(index)){
+    result.textContent = '已收錄這裡的拼圖片。';
+    showSteps();
+    return;
+  }
+  if(solved.has(index)){
+    tryAward();
+    return;
+  }
+  showSteps();
 
   entry.choices.forEach((label, choice) => {
     const option = document.createElement('button');
@@ -66,15 +106,12 @@ hooks.clue = (place, host) => {
         result.textContent = '再看看這個景點的介紹，找找線索。';
         return;
       }
-      pieces.add(index);
+      solved.add(index);
       savePuzzle();
-      updateJournalButton();
-      result.textContent = pieces.size === clues.length
-        ? '七片都找到了！回到地圖，打開「我的旅遊拼圖」。'
-        : '找到「'+place.name+'」的拼圖片！';
+      options.replaceChildren();
+      tryAward();
       result.tabIndex = -1;
       result.focus();
-      options.replaceChildren();
     };
     options.append(option);
   });
@@ -155,6 +192,7 @@ byId('journal-open').onclick = () => {
   selectedPiece = undefined;
   feedback.textContent = '已找到 '+pieces.size+'／'+clues.length+' 片。';
   renderPuzzle();
+  hooks.renderAlbum(byId('checkin-album'));
   journal.showModal();
 };
 }

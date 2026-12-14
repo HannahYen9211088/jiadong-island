@@ -106,6 +106,7 @@ async function applyAccount(next){
   updateAccountUI();
   void joinPresence();
   void joinRanking();
+  hooks.accountChanged();
 }
 
 accountForm.addEventListener('submit',async event => {
@@ -335,6 +336,39 @@ hooks.submitResult = async (game,value,account,status) => {
     status.textContent = '成績暫時無法提交。';
     return false;
   }
+};
+
+// 現場打卡照片：存在私人 Storage 的「玩家 ID/」資料夾，位置由資料庫函式再驗證一次。
+const checkinBucket = 'jiadong-checkins';
+
+hooks.uploadCheckin = async (spot, blob, location) => {
+  if(!client) return {ok:false,reason:'offline'};
+  if(!user) return {ok:false,reason:'login'};
+  const path = user.id+'/'+spot+'-'+Date.now()+'.jpg';
+  try{
+    const upload = await client.storage.from(checkinBucket).upload(path,blob,{contentType:'image/jpeg',upsert:false});
+    if(upload.error) return {ok:false,reason:'server'};
+    const result = await client.rpc('submit_jiadong_checkin',{spot,lat:location.lat,lng:location.lng,accuracy:location.accuracy,photo:path});
+    if(result.error){
+      await client.storage.from(checkinBucket).remove([path]).catch(() => {});
+      return {ok:false,reason:/too far/i.test(result.error.message) ? 'far' : 'server'};
+    }
+    return {ok:true,path};
+  }catch{
+    return {ok:false,reason:'offline'};
+  }
+};
+
+hooks.loadCheckins = async () => {
+  if(!client || !user) return [];
+  const {data,error} = await client.from('jiadong_checkins').select('landmark,photo_path,checked_at').eq('player_id',user.id);
+  return error ? [] : data;
+};
+
+hooks.photoUrl = async path => {
+  if(!client || !user) return null;
+  const {data,error} = await client.storage.from(checkinBucket).createSignedUrl(path,3600);
+  return error ? null : data.signedUrl;
 };
 
 async function joinRanking(){
