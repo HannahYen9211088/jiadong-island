@@ -1,9 +1,13 @@
 -- 現場拍照打卡（v0.5.0）
--- 在 multiplayer.sql 之後執行。照片放在私人 bucket，玩家只能讀寫自己的「玩家 ID/」資料夾。
+-- 在 multiplayer.sql 之後執行。可以重複執行：已存在的設定會被更新，不會重複建立。
+-- 執行方式：GitHub Actions「套用 Supabase 打卡設定」，或貼到 Supabase SQL Editor。
+-- 照片放在私人 bucket，玩家只能讀寫自己的「玩家 ID/」資料夾。
 -- 打卡紀錄只能經由 submit_jiadong_checkin 寫入，資料庫會用景點座標再驗證一次距離。
 -- 不保存玩家的經緯度，只記錄與景點的距離和定位誤差。
 
-create table jiadong_private.checkin_spots (
+create schema if not exists jiadong_private;
+
+create table if not exists jiadong_private.checkin_spots (
   landmark smallint primary key check (landmark between 0 and 6),
   name text not null,
   lat double precision not null,
@@ -13,7 +17,7 @@ create table jiadong_private.checkin_spots (
 alter table jiadong_private.checkin_spots enable row level security;
 grant select on jiadong_private.checkin_spots to service_role;
 
--- 與 checkin.js 的 checkinSpots 保持一致；到現場校正後兩邊一起更新。
+-- 與 checkin.js 的 checkinSpots 保持一致；到現場校正後兩邊一起改，再執行一次本檔。
 insert into jiadong_private.checkin_spots (landmark, name, lat, lng, radius_m) values
   (0, '茄苳社區活動中心', 24.008643, 120.538877, 200),
   (1, '杏林宮',         24.008369, 120.540115, 200),
@@ -21,9 +25,11 @@ insert into jiadong_private.checkin_spots (landmark, name, lat, lng, radius_m) v
   (3, '劍門',           24.007778, 120.534417, 250),
   (4, '夫妻樹',         24.012200, 120.539200, 400),
   (5, '再發商店',       24.008000, 120.539800, 250),
-  (6, '淑女祠',         24.013176, 120.537129, 200);
+  (6, '淑女祠',         24.013176, 120.537129, 200)
+on conflict (landmark) do update
+set name = excluded.name, lat = excluded.lat, lng = excluded.lng, radius_m = excluded.radius_m;
 
-create table public.jiadong_checkins (
+create table if not exists public.jiadong_checkins (
   player_id uuid not null references auth.users(id) on delete cascade,
   landmark smallint not null check (landmark between 0 and 6),
   photo_path text not null check (char_length(photo_path) <= 200),
@@ -35,13 +41,18 @@ create table public.jiadong_checkins (
 alter table public.jiadong_checkins enable row level security;
 revoke all on public.jiadong_checkins from anon, authenticated;
 grant select on public.jiadong_checkins to authenticated;
+drop policy if exists own_checkin_select on public.jiadong_checkins;
 create policy own_checkin_select on public.jiadong_checkins for select to authenticated
   using ((select auth.uid()) = player_id);
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('jiadong-checkins', 'jiadong-checkins', false, 2097152, array['image/jpeg'])
-on conflict (id) do nothing;
+on conflict (id) do update
+set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
+drop policy if exists jiadong_checkin_photo_insert on storage.objects;
+drop policy if exists jiadong_checkin_photo_select on storage.objects;
+drop policy if exists jiadong_checkin_photo_delete on storage.objects;
 create policy jiadong_checkin_photo_insert on storage.objects for insert to authenticated
   with check (bucket_id = 'jiadong-checkins' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy jiadong_checkin_photo_select on storage.objects for select to authenticated
@@ -49,7 +60,7 @@ create policy jiadong_checkin_photo_select on storage.objects for select to auth
 create policy jiadong_checkin_photo_delete on storage.objects for delete to authenticated
   using (bucket_id = 'jiadong-checkins' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
-create function jiadong_private.submit_checkin(spot integer, lat double precision, lng double precision, accuracy double precision, photo text)
+create or replace function jiadong_private.submit_checkin(spot integer, lat double precision, lng double precision, accuracy double precision, photo text)
 returns integer
 language plpgsql security definer set search_path = ''
 as $$
@@ -88,11 +99,18 @@ begin
 end;
 $$;
 revoke all on function jiadong_private.submit_checkin(integer, double precision, double precision, double precision, text) from public, anon, authenticated;
+grant usage on schema jiadong_private to authenticated;
 grant execute on function jiadong_private.submit_checkin(integer, double precision, double precision, double precision, text) to authenticated;
 
-create function public.submit_jiadong_checkin(spot integer, lat double precision, lng double precision, accuracy double precision, photo text)
+create or replace function public.submit_jiadong_checkin(spot integer, lat double precision, lng double precision, accuracy double precision, photo text)
 returns integer
 language sql security invoker set search_path = ''
 as $$ select jiadong_private.submit_checkin(spot, lat, lng, accuracy, photo); $$;
 revoke all on function public.submit_jiadong_checkin(integer, double precision, double precision, double precision, text) from public, anon;
 grant execute on function public.submit_jiadong_checkin(integer, double precision, double precision, double precision, text) to authenticated;
+
+-- 執行結果檢查：三項都應該是 true。
+select
+  exists (select 1 from storage.buckets where id = 'jiadong-checkins') as bucket_ready,
+  (select count(*) = 7 from jiadong_private.checkin_spots) as spots_ready,
+  to_regprocedure('public.submit_jiadong_checkin(integer,double precision,double precision,double precision,text)') is not null as function_ready;

@@ -31,9 +31,20 @@
 - 照片會縮到最長邊 1280 像素並轉成 JPEG，同時去除原始照片的 EXIF 資訊。
 - 登入玩家的照片上傳到 Supabase Storage 的私人 bucket `jiadong-checkins`，資料庫函式會用景點座標再驗證一次距離，只保存距離與定位誤差，不保存經緯度。遊客的照片先暫存在瀏覽器，登入後自動上傳。雲端暫時無法使用時，打卡仍會記在這台裝置。
 - 「我的旅遊拼圖」裡的「現場打卡相簿」會列出七個景點的打卡照片。
-- 雲端功能需要先在 Supabase SQL Editor 執行 `supabase/checkins.sql`（在 `multiplayer.sql` 之後）。
 - 景點座標在 `checkin.js` 的 `checkinSpots`，資料庫在 `jiadong_private.checkin_spots`，兩邊要一起更新。福林宮、夫妻樹與再發商店的座標是依門牌估算（`verified:false`），半徑放寬到 250–400 公尺，請到現場校正。
 - 本機測試定位需要 `localhost` 或 HTTPS。
+
+### 開啟雲端照片儲存（專案管理者做一次）
+
+照片上傳需要 `supabase/checkins.sql` 建立的儲存空間和資料表。repo 裡有一個 GitHub Actions 可以直接套用：
+
+1. 到 [Supabase 權杖頁](https://supabase.com/dashboard/account/tokens) 按「Generate new token」，名稱可填 `jiadong-github`，複製產生的權杖。要用能管理茄苳島 Supabase 專案的帳號登入。
+2. 到這個 repo 的 **Settings → Secrets and variables → Actions → New repository secret**，Name 填 `SUPABASE_ACCESS_TOKEN`，Secret 貼上權杖。
+3. 到 **Actions → 套用 Supabase 打卡設定 → Run workflow**。跑完出現綠色勾勾和「打卡設定已套用」就完成了。
+
+之後校正景點座標時，改完 `checkin.js` 和 `supabase/checkins.sql` 再跑一次同一個 workflow 即可，重複執行不會出錯。
+
+不想設定權杖的話，也可以打開 Supabase 專案的 **SQL Editor**，把 `supabase/checkins.sql` 全部貼上後按 Run，最後一列三個欄位都是 `true` 就完成了。
 
 ## 線上多人
 

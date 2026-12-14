@@ -1,0 +1,68 @@
+# 一鍵套用「現場拍照打卡」的 Supabase 設定（照片儲存空間、打卡資料表與位置驗證函式）。
+# 第一次使用：到 Settings → Secrets and variables → Actions 新增 SUPABASE_ACCESS_TOKEN。
+# 之後到 Actions → 套用 Supabase 打卡設定 → Run workflow。可以重複執行。
+name: 套用 Supabase 打卡設定
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-checkins
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 找出 Supabase 專案
+        id: project
+        run: |
+          ref=$(grep -oE 'https://[a-z0-9]+\.supabase\.co' index.html | head -n1 | sed -E 's#https://([a-z0-9]+)\.supabase\.co#\1#')
+          if [ -z "$ref" ]; then
+            echo "::error::在 index.html 找不到 Supabase 網址。"
+            exit 1
+          fi
+          echo "Supabase 專案：$ref"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
+      - name: 檢查權杖
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "::error::還沒設定 SUPABASE_ACCESS_TOKEN。請到 https://supabase.com/dashboard/account/tokens 產生權杖，再到 repo 的 Settings → Secrets and variables → Actions 新增。"
+            exit 1
+          fi
+
+      - name: 執行 supabase/checkins.sql
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ steps.project.outputs.ref }}
+        run: |
+          jq -n --rawfile query supabase/checkins.sql '{query: $query}' > body.json
+          status=$(curl -sS -o response.json -w '%{http_code}' -X POST \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data @body.json)
+          echo "Supabase 回應（HTTP $status）："
+          cat response.json; echo
+          if [ "$status" -ge 300 ]; then
+            echo "::error::Supabase 沒有接受這次執行（HTTP $status）。權杖要屬於能管理這個專案的帳號。"
+            exit 1
+          fi
+          ready=$(jq -r '[.. | objects | select(has("bucket_ready"))] | if length == 0 then "unknown" else (.[0] | (.bucket_ready and .spots_ready and .function_ready) | tostring) end' response.json 2>/dev/null || echo unknown)
+          if [ "$ready" = "false" ]; then
+            echo "::error::SQL 已執行，但檢查結果不完整，請看上方回應。"
+            exit 1
+          fi
+          if [ "$ready" = "unknown" ]; then
+            echo "::warning::SQL 已執行，但回應裡沒有檢查結果。請到 Supabase 的 Storage 確認有 jiadong-checkins。"
+          fi
+          echo "### 打卡設定已套用 ✅" >> "$GITHUB_STEP_SUMMARY"
+          echo "照片儲存空間、打卡資料表與位置驗證函式都已就緒。" >> "$GITHUB_STEP_SUMMARY"
