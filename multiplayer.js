@@ -86,8 +86,6 @@ async function applyAccount(next){
     const result = await client.from('jiadong_characters').select('nickname,avatar').eq('player_id',next.id).maybeSingle();
     if(result.error) throw Error('角色資料暫時無法載入，請稍後再試。');
     if(result.data) character = cleanCharacter({...result.data.avatar,nickname:result.data.nickname});
-  }else{
-    character = cleanCharacter(saved.profile);
   }
   user = next;
   profile = character;
@@ -101,12 +99,20 @@ async function applyAccount(next){
   }else{
     playing = false;
     document.body.classList.remove('playing');
-    showForm();
+    // 沒有雲端角色時，用這台裝置上次捏的造型預填。
+    showForm(cleanCharacter(saved.profile));
   }
   updateAccountUI();
   void joinPresence();
   void joinRanking();
   hooks.accountChanged();
+  if(user) syncNotion({});
+}
+
+// 打卡成功後請伺服器把照片寫進 Notion；不帶 landmark 時補送這個帳號尚未同步的打卡。
+function syncNotion(body){
+  if(!client || !user) return;
+  void client.functions.invoke('jiadong-checkin-notion',{body}).catch(() => {});
 }
 
 accountForm.addEventListener('submit',async event => {
@@ -353,6 +359,7 @@ hooks.uploadCheckin = async (spot, blob, location) => {
       await client.storage.from(checkinBucket).remove([path]).catch(() => {});
       return {ok:false,reason:/too far/i.test(result.error.message) ? 'far' : 'server'};
     }
+    syncNotion({landmark:spot});
     return {ok:true,path};
   }catch{
     return {ok:false,reason:'offline'};
@@ -405,5 +412,6 @@ async function setupMultiplayer(){
 if(url && key) setupMultiplayer().catch(() => {
   showCount(null);
   accountStatus.textContent = '目前無法連上登入與排行榜服務。';
+  byId('error').textContent = '目前連不上登入服務，請確認網路後重新整理。';
 });
 }

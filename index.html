@@ -42,7 +42,7 @@
 <div class="setup-wrap" id="setup">
   <section class="card" aria-labelledby="setup-title">
     <h2 id="setup-title">捏出你的角色</h2><p class="tagline">慶典前夕，一場大風吹散了畫著茄苳島的迎賓圖。取個綽號，從活動中心出發，找回七片地方記憶。</p>
-    <button class="btn ghost wide" id="account-setup-open" type="button">登入或註冊</button>
+    <button class="btn wide" id="account-setup-open" type="button">登入或註冊</button>
     <div class="preview"><canvas id="portrait" width="260" height="260" aria-label="角色即時預覽"></canvas></div>
     <form id="character">
       <div class="form-row"><label class="field" style="flex:2">綽號<input id="nickname" maxlength="16" placeholder="最多 16 字" required></label><label class="field">角色<select id="body"><option>男生</option><option>女生</option></select></label></div>
@@ -51,7 +51,7 @@
       <button class="btn wide big" type="submit" id="enter">登上茄苳島</button>
       <button class="btn ghost wide" type="button" id="cancel" hidden>取消更衣</button>
     </form>
-    <p class="fine">登入後可儲存角色與提交排行榜成績。</p>
+    <p class="fine">每位旅人都要先登入或註冊才能上島。角色、拼圖成績與打卡照片都會存在你的帳號。</p>
   </section>
 </div>
 
@@ -122,6 +122,7 @@
       <button class="btn ghost" type="button" id="checkin-locate">📍 確認我在現場</button>
       <label class="btn" id="checkin-shoot" tabindex="0" hidden>📷 拍下這裡<input class="visually-hidden" type="file" id="checkin-file" accept="image/*" capture="environment" tabindex="-1"></label>
     </div>
+    <p class="fine">打卡照片會連同你的遊戲暱稱，提供給茄苳社區活動彙整。</p>
     <p id="checkin-status" role="status"></p>
   </div>
   <p id="clue-result" role="status"></p>
@@ -229,11 +230,11 @@
 </dialog>
 <audio id="island-music" src="audio/island-breeze.wav" loop preload="none"></audio>
 <script src="landmarks.js?v=cannon-cost"></script>
-<script src="island.js?v=photo-checkin"></script>
+<script src="island.js?v=login-notion"></script>
 <script src="orchard.js?v=sound-on"></script>
 <script src="puzzle.js?v=photo-checkin"></script>
 <script src="checkin.js?v=photo-checkin"></script>
 <script src="shop-sort.js?v=cannon-cost"></script>
-<script src="multiplayer.js?v=photo-checkin"></script>
+<script src="multiplayer.js?v=login-notion"></script>
 </body>
 </html>

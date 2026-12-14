@@ -101,13 +101,13 @@ form.addEventListener('submit',async event=>{
   event.preventDefault();
   const next = readProfile();
   if(!next.nickname){byId('error').textContent='請輸入綽號。';byId('nickname').focus();return;}
-  if(hooks.accountId()){
-    const submit=byId('enter');
-    submit.disabled=true;
-    const stored=await hooks.saveCharacter(next);
-    submit.disabled=false;
-    if(!stored){byId('error').textContent='角色暫時無法儲存，請稍後再試。';return;}
-  }
+  // 每位旅人都要綁定帳號，打卡照片才能存進雲端並彙整。
+  if(!hooks.accountId()){byId('error').textContent='請先登入或註冊，才能登上茄苳島。';byId('account-setup-open').click();return;}
+  const submit=byId('enter');
+  submit.disabled=true;
+  const stored=await hooks.saveCharacter(next);
+  submit.disabled=false;
+  if(!stored){byId('error').textContent='角色暫時無法儲存，請稍後再試。';return;}
   profile = next;
   persist();
   enterIsland();
@@ -864,6 +864,6 @@ for(const place of places){
 }
 
 placePins();
+// 不再有訪客模式：登入後由 multiplayer.js 載入角色並上島。
 showForm(profile);
-if(profile?.nickname) enterIsland();
 requestAnimationFrame(frame);

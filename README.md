@@ -29,7 +29,8 @@
 - 每個景點的拼圖片要完成兩步：答對景點線索，並在現場拍照打卡。
 - 打卡時先按「確認我在現場」，瀏覽器會讀取手機定位。定位誤差要在 150 公尺內，距離景點在設定半徑內（多數為 200 公尺）才會開放「拍下這裡」。位置確認 10 分鐘內有效，照片必須是 30 分鐘內拍的。
 - 照片會縮到最長邊 1280 像素並轉成 JPEG，同時去除原始照片的 EXIF 資訊。
-- 登入玩家的照片上傳到 Supabase Storage 的私人 bucket `jiadong-checkins`，資料庫函式會用景點座標再驗證一次距離，只保存距離與定位誤差，不保存經緯度。遊客的照片先暫存在瀏覽器，登入後自動上傳。雲端暫時無法使用時，打卡仍會記在這台裝置。
+- 每位玩家都要登入或註冊才能上島，照片一律綁定帳號。照片上傳到 Supabase Storage 的私人 bucket `jiadong-checkins`，資料庫函式會用景點座標再驗證一次距離，只保存距離與定位誤差，不保存經緯度。網路暫時中斷時，照片先暫存在這台裝置，恢復連線後自動上傳。
+- 打卡成功後，Edge Function `jiadong-checkin-notion` 會把照片、遊戲暱稱、景點與打卡時間寫進 Notion 資料庫「茄苳島打卡照片」，方便活動結束後彙整。同一位玩家在同一景點重拍會更新同一筆；寫入失敗的，下次登入時自動補送。打卡畫面會告知玩家照片會提供給活動彙整。
 - 「我的旅遊拼圖」裡的「現場打卡相簿」會列出七個景點的打卡照片。
 - 景點座標在 `checkin.js` 的 `checkinSpots`，資料庫在 `jiadong_private.checkin_spots`，兩邊要一起更新。福林宮、夫妻樹與再發商店的座標是依門牌估算（`verified:false`），半徑放寬到 250–400 公尺，請到現場校正。
 - 本機測試定位需要 `localhost` 或 HTTPS。
@@ -44,13 +45,21 @@
 
 之後校正景點座標時，改完 `checkin.js` 和 `supabase/checkins.sql` 再跑一次同一個 workflow 即可，重複執行不會出錯。
 
-不想設定權杖的話，也可以打開 Supabase 專案的 **SQL Editor**，把 `supabase/checkins.sql` 全部貼上後按 Run，最後一列三個欄位都是 `true` 就完成了。
+不想設定權杖的話，也可以打開 Supabase 專案的 **SQL Editor**，把 `supabase/checkins.sql` 全部貼上後按 Run，最後一列四個欄位都是 `true` 就完成了。
+
+### 同步到 Notion（Notion 資料庫擁有者做一次）
+
+1. 到 [Notion 整合頁](https://www.notion.so/profile/integrations) 建立一個 Internal integration（名稱可填 `茄苳島打卡同步`），複製「Internal Integration Secret」。
+2. 打開 Notion 的「茄苳島打卡照片」資料庫，右上角 **⋯ → Connections**，加入剛建立的整合。
+3. 到 Supabase 專案的 **Edge Functions → Secrets**，新增 `NOTION_TOKEN`，值貼上第 1 步的密鑰。
+
+函式原始碼在 `supabase/functions/jiadong-checkin-notion/`，部署時關閉「Verify JWT」（函式自己驗證玩家身分）。要換資料庫時，另設 Secret `NOTION_DATABASE_ID`。
 
 ## 線上多人
 
 - 帳號使用姓名與自訂密碼，不需要 Google 或電子郵件。登入姓名不會顯示在地圖或排行榜。相同姓名只對應一個帳號，沒有電子郵件自助重設密碼。
 - 登入後可保存遊戲暱稱與角色造型，從右上角開啟「我的遊戲身分證」。線上旅人的位置與造型透過 Presence 同步。
-- 摘橘子排行榜保留每位玩家的最高分，理貨排行榜保留清空貨架的最快時間。登入後開始的回合才會提交；遊客仍能遊玩。
+- 摘橘子排行榜保留每位玩家的最高分，理貨排行榜保留清空貨架的最快時間。
 - 排行榜的紀錄由登入帳號提交，遊戲分數在瀏覽器計算。線上更新缺少即時通知時，遊戲視窗約每五秒查詢一次。
 - Supabase 定義位於 `supabase/multiplayer.sql` 與 `supabase/functions/jiadong-register/`。瀏覽器設定只使用 publishable key 及公開的 legacy anon key；服務金鑰留在 Edge Function 環境。
 
@@ -72,3 +81,4 @@ GitHub 的歷史快照保存在 `versions/` 分支。
 - `v0.3.2` 專案移到 GitHub Pages，將 HTML、CSS 和 JavaScript 拆成獨立檔案。
 - `v0.4.0` 劍門摘橘子競賽：抵達劍門開始 30 秒摘橘子（橘子 +1、金橘子 +3、青橘子 −1），附排行榜（記在目前的瀏覽器），每玩完一次得 1 個電土；散步時島上會隨機出現電土可撿；集滿 10 個電土可以放竹筒砲。
 - `v0.5.0` 現場拍照打卡：答對線索並在景點現場定位、拍照後，才能拿到該景點的拼圖片；加入打卡相簿與 Supabase 私人照片儲存。
+- `v0.6.0` 一定要登入才能上島（取消遊客模式）；打卡照片自動寫進 Notion「茄苳島打卡照片」資料庫，打卡前告知照片用途。

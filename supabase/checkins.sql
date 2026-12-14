@@ -109,8 +109,32 @@ as $$ select jiadong_private.submit_checkin(spot, lat, lng, accuracy, photo); $$
 revoke all on function public.submit_jiadong_checkin(integer, double precision, double precision, double precision, text) from public, anon;
 grant execute on function public.submit_jiadong_checkin(integer, double precision, double precision, double precision, text) to authenticated;
 
--- 執行結果檢查：三項都應該是 true。
+-- v0.6.0 同步到 Notion：記錄每筆打卡寫進哪一頁、同步的是哪張照片。
+-- notion_photo_path 和 photo_path 不同，就代表這筆還沒同步（或玩家重拍了）。
+alter table public.jiadong_checkins
+  add column if not exists notion_page_id text,
+  add column if not exists notion_photo_path text,
+  add column if not exists notion_claimed_at timestamptz;
+
+-- 只給 Edge Function（service_role）用：領取待同步的打卡，2 分鐘內不會被重複領取，避免同一張照片寫兩次。
+create or replace function public.jiadong_claim_notion_sync(account uuid, spot integer default null)
+returns setof public.jiadong_checkins
+language sql set search_path = ''
+as $$
+  update public.jiadong_checkins as c
+     set notion_claimed_at = now()
+   where c.player_id = account
+     and (spot is null or c.landmark = spot)
+     and c.notion_photo_path is distinct from c.photo_path
+     and (c.notion_claimed_at is null or c.notion_claimed_at < now() - interval '2 minutes')
+  returning c.*;
+$$;
+revoke all on function public.jiadong_claim_notion_sync(uuid, integer) from public, anon, authenticated;
+grant execute on function public.jiadong_claim_notion_sync(uuid, integer) to service_role;
+
+-- 執行結果檢查：四項都應該是 true。
 select
   exists (select 1 from storage.buckets where id = 'jiadong-checkins') as bucket_ready,
   (select count(*) = 7 from jiadong_private.checkin_spots) as spots_ready,
-  to_regprocedure('public.submit_jiadong_checkin(integer,double precision,double precision,double precision,text)') is not null as function_ready;
+  to_regprocedure('public.submit_jiadong_checkin(integer,double precision,double precision,double precision,text)') is not null as function_ready,
+  to_regprocedure('public.jiadong_claim_notion_sync(uuid,integer)') is not null as notion_sync_ready;
