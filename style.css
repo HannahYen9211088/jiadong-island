@@ -534,12 +534,17 @@ dialog.collage-dialog{width:min(1000px,calc(100vw - 20px))}
 dialog.collage-view{width:min(620px,calc(100vw - 20px))}
 #collage-view-image{display:block;width:100%;max-height:70dvh;object-fit:contain;margin-top:8px}
 .collage-view .collage-actions{justify-content:flex-end}
-#print-sheet{display:none}
 @media(max-width:760px){.collage-layout{grid-template-columns:1fr}#collage-canvas{max-height:62dvh}}
-@media print{
-  @page{size:A4 portrait;margin:8mm}
-  html,body{height:auto;overflow:visible;background:#fff !important}
-  body>*:not(#print-sheet){display:none !important}
-  #print-sheet{display:block !important}
-  #print-image{display:block;width:100%;max-width:194mm;max-height:279mm;margin:0 auto;object-fit:contain}
-}
+/* 列印設定：選紙張尺寸、方向、白邊，預覽後另開列印頁 */
+dialog.print-setup{width:min(760px,calc(100vw - 20px))}
+.print-setup-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start;margin-top:10px}
+.print-preview-box{display:grid;place-items:center;min-height:240px;padding:14px;background:#e9e3cf;border-radius:16px}
+#print-preview{display:block;max-width:100%;max-height:58dvh;background:#fff;box-shadow:0 3px 12px rgba(90,70,40,.28)}
+.print-options{display:flex;flex-direction:column;gap:10px;font-size:14px}
+.print-options>label,.print-custom label{display:flex;align-items:center;gap:8px}
+.print-options select,.print-custom input{flex:1;min-height:38px;padding:4px 8px;border:2px solid var(--line);border-radius:10px;background:#fff;font:inherit;color:inherit}
+.print-custom{display:flex;gap:10px}
+.print-custom[hidden]{display:none}
+.print-custom input{width:5em}
+.print-options .fine{margin:0;text-align:left}
+@media(max-width:760px){.print-setup-layout{grid-template-columns:1fr}}

@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
-<link rel="stylesheet" href="style.css?v=collage">
+<link rel="stylesheet" href="style.css?v=collage-print">
 <body>
 <section class="world" aria-label="茄苳島地圖">
   <div class="map" id="map"><canvas id="world" width="1350" height="1080" aria-label="茄苳島步行地圖"></canvas></div>
@@ -259,7 +259,7 @@
             <button type="button" class="btn ghost" id="collage-download">下載圖片</button>
           </div>
           <p id="collage-status" class="fine" role="status"></p>
-          <p class="fine">儲存後會同時備份一份到主辦單位的 Notion。</p>
+          <p class="fine">不管有沒有勾選分享，作品都會備份一份到主辦單位的 Notion；勾選分享，其他玩家才看得到。按列印或下載時也會自動儲存。</p>
         </div>
       </div>
     </section>
@@ -280,15 +280,61 @@
     </div>
   </div>
 </dialog>
-<div id="print-sheet"><img id="print-image" alt=""></div>
+<dialog id="print-setup" class="puzzle-dialog print-setup" aria-labelledby="print-setup-title">
+  <div class="dialogue-box">
+    <h2 id="print-setup-title">列印設定</h2>
+    <div class="print-setup-layout">
+      <div class="print-preview-box"><img id="print-preview" alt="列印預覽"></div>
+      <div class="print-options">
+        <label>紙張
+          <select id="print-paper">
+            <option value="a4">A4（210 × 297 mm）</option>
+            <option value="a5">A5（148 × 210 mm）</option>
+            <option value="a6">A6（105 × 148 mm）</option>
+            <option value="postcard">明信片（100 × 148 mm）</option>
+            <option value="photo4x6">4 × 6 相片（102 × 152 mm）</option>
+            <option value="photo5x7">5 × 7 相片（127 × 178 mm）</option>
+            <option value="letter">Letter（216 × 279 mm）</option>
+            <option value="custom">自訂尺寸</option>
+          </select>
+        </label>
+        <div id="print-custom" class="print-custom" hidden>
+          <label>寬<input type="number" id="print-width" min="50" max="600" step="1" value="210" inputmode="numeric"> mm</label>
+          <label>高<input type="number" id="print-height" min="50" max="600" step="1" value="297" inputmode="numeric"> mm</label>
+        </div>
+        <label>方向
+          <select id="print-orientation">
+            <option value="portrait">直式</option>
+            <option value="landscape">橫式</option>
+          </select>
+        </label>
+        <label>白邊
+          <select id="print-margin">
+            <option value="0">無白邊（滿版）</option>
+            <option value="5" selected>5 mm</option>
+            <option value="10">10 mm</option>
+            <option value="15">15 mm</option>
+          </select>
+        </label>
+        <p id="print-info" class="fine" role="status"></p>
+        <p class="fine">在列印視窗把紙張選成同樣的尺寸、縮放選「預設」或 100%。印表機印不到紙張邊緣時，選 5 mm 白邊比較保險。</p>
+      </div>
+    </div>
+    <div class="dialogue-actions collage-actions">
+      <form method="dialog"><button class="btn ghost">取消</button></form>
+      <button type="button" class="btn ghost" id="print-download">下載這個尺寸</button>
+      <button type="button" class="btn" id="print-go">🖨️ 列印</button>
+    </div>
+  </div>
+</dialog>
 <audio id="island-music" src="audio/island-breeze.wav" loop preload="none"></audio>
 <script src="landmarks.js?v=cannon-cost"></script>
-<script src="island.js?v=collage"></script>
+<script src="island.js?v=collage-print"></script>
 <script src="orchard.js?v=sound-on"></script>
-<script src="puzzle.js?v=collage"></script>
-<script src="checkin.js?v=collage"></script>
+<script src="puzzle.js?v=collage-print"></script>
+<script src="checkin.js?v=collage-print"></script>
 <script src="shop-sort.js?v=cannon-cost"></script>
-<script src="collage.js?v=collage"></script>
-<script src="multiplayer.js?v=collage"></script>
+<script src="collage.js?v=collage-print"></script>
+<script src="multiplayer.js?v=collage-print"></script>
 </body>
 </html>

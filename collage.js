@@ -164,17 +164,19 @@ async function restore(){
   restoredFor = account;
   slots = [null, null, null, null];
   share.checked = false;
+  savedSignature = undefined;
+  // 記下雲端上次儲存的內容，列印或下載時排版有改過才自動再存一次。
+  const saved = account ? await hooks.loadCollage().catch(() => null) : null;
+  if(saved){
+    slots = cleanSlots(saved.layout?.slots);
+    share.checked = !!saved.shared;
+    savedSignature = workSignature();
+  }
   let draft;
   try { draft = JSON.parse(localStorage.getItem(draftKey)); } catch {}
   if(draft && draft.account === account){
     slots = cleanSlots(draft.slots);
     share.checked = !!draft.shared;
-  }else if(account){
-    const saved = await hooks.loadCollage().catch(() => null);
-    if(saved){
-      slots = cleanSlots(saved.layout?.slots);
-      share.checked = !!saved.shared;
-    }
   }
   const owned = new Set(hooks.checkinPhotos().map(photo => photo.index));
   slots = slots.map(slot => slot && owned.has(slot.spot) ? slot : null);
@@ -358,69 +360,239 @@ function exportBlob(){
 }
 
 const hasPhoto = () => slots.some(slot => slot && images.get(slot.spot));
+const workSignature = () => JSON.stringify({slots, shared:share.checked});
+let savedSignature;
+let saving;
 
-// 列印：只把作品放進列印用的版面，交給瀏覽器的列印視窗（可選印表機或存成 PDF）。
-const printSheet = byId('print-image');
-let printUrl;
-function printImage(src){
-  printSheet.onload = () => {
-    printSheet.onload = null;
-    requestAnimationFrame(() => window.print());
-  };
-  printSheet.onerror = () => {
-    printSheet.onerror = null;
-    status.textContent = wallStatus.textContent = '作品圖載入失敗，無法列印。';
-  };
-  printSheet.src = src;
+// 儲存作品並備份到 Notion：不管有沒有分享都會備份，分享只決定其他玩家看不看得到。
+function saveWork(auto){
+  if(saving) return saving;
+  if(!hasPhoto()){ if(!auto) status.textContent = '先放至少一張照片再儲存。'; return Promise.resolve(false); }
+  if(!hooks.accountId()){ if(!auto) status.textContent = '請先登入，才能儲存作品。'; return Promise.resolve(false); }
+  if(auto && workSignature() === savedSignature) return Promise.resolve(true);
+  const button = byId('collage-save');
+  const signature = workSignature();
+  const shared = share.checked;
+  button.disabled = true;
+  status.textContent = auto ? '正在自動儲存作品…' : '正在儲存作品…';
+  saving = (async () => {
+    try{
+      const spots = [...new Set(slots.filter(Boolean).map(slot => slot.spot))];
+      const result = await hooks.saveCollage({blob:await exportBlob(), spots, layout:{v:1, slots}, shared});
+      if(!result.ok){
+        status.textContent = result.reason === 'login' ? '請先登入，才能儲存作品。' : '作品暫時無法儲存，請確認網路後再試。';
+        return false;
+      }
+      savedSignature = signature;
+      wallLoaded = false;
+      const saved = (auto ? '已自動儲存作品' : '作品已儲存') + (shared ? '，也分享到「大家的作品」了' : '，只有你看得到');
+      status.textContent = saved + '。正在備份到 Notion…';
+      void result.notion.then(ok => {
+        status.textContent = saved + (ok ? '，並已備份到 Notion。' : '。Notion 備份稍後會自動再試。');
+      });
+      return true;
+    }catch{
+      status.textContent = '作品暫時無法儲存，請確認網路後再試。';
+      return false;
+    }finally{
+      button.disabled = false;
+      saving = undefined;
+    }
+  })();
+  return saving;
 }
-window.addEventListener('afterprint', () => {
-  printSheet.removeAttribute('src');
-  if(printUrl){ URL.revokeObjectURL(printUrl); printUrl = undefined; }
-});
-
-byId('collage-print').onclick = async () => {
-  if(!hasPhoto()){ status.textContent = '先放至少一張照片再列印。'; return; }
-  const blob = await exportBlob();
-  if(printUrl) URL.revokeObjectURL(printUrl);
-  printUrl = URL.createObjectURL(blob);
-  status.textContent = '已開啟列印視窗，可以選擇印表機。';
-  printImage(printUrl);
-};
+byId('collage-save').onclick = () => { void saveWork(false); };
 
 byId('collage-download').onclick = async () => {
   if(!hasPhoto()){ status.textContent = '先放至少一張照片再下載。'; return; }
-  const url = URL.createObjectURL(await exportBlob());
-  const link = Object.assign(document.createElement('a'), {href:url, download:'茄苳島拼貼作品.jpg'});
+  downloadBlob(await exportBlob(), '茄苳島拼貼作品.jpg');
+  void saveWork(true);
+};
+
+function downloadBlob(blob, name){
+  const url = URL.createObjectURL(blob);
+  const link = Object.assign(document.createElement('a'), {href:url, download:name});
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+// 列印：依選好的紙張把作品排在頁面中間，另開一頁只放作品，交給瀏覽器列印（可選印表機或存成 PDF）。
+const printSetup = byId('print-setup');
+const printKey = 'jiadong-print-paper-v1';
+const papers = {
+  a4:{w:210, h:297, name:'A4'},
+  a5:{w:148, h:210, name:'A5'},
+  a6:{w:105, h:148, name:'A6'},
+  postcard:{w:100, h:148, name:'明信片'},
+  photo4x6:{w:102, h:152, name:'4×6 相片'},
+  photo5x7:{w:127, h:178, name:'5×7 相片'},
+  letter:{w:216, h:279, name:'Letter'},
+};
+const paperSelect = byId('print-paper');
+const orientation = byId('print-orientation');
+const marginSelect = byId('print-margin');
+const customWidth = byId('print-width');
+const customHeight = byId('print-height');
+const printInfo = byId('print-info');
+const printGo = byId('print-go');
+let printArt;
+let printPage;
+let printVersion = 0;
+
+try{
+  const saved = JSON.parse(localStorage.getItem(printKey));
+  if(saved){
+    if(papers[saved.paper] || saved.paper === 'custom') paperSelect.value = saved.paper;
+    if(saved.orientation === 'landscape') orientation.value = 'landscape';
+    if(['0', '5', '10', '15'].includes(String(saved.margin))) marginSelect.value = String(saved.margin);
+    if(Number.isFinite(saved.width)) customWidth.value = saved.width;
+    if(Number.isFinite(saved.height)) customHeight.value = saved.height;
+  }
+}catch{}
+
+function paperSize(){
+  let size = papers[paperSelect.value];
+  if(!size){
+    const read = (input, fallback) => clamp(Math.round(Number(input.value)) || fallback, 50, 600);
+    size = {w:read(customWidth, 210), h:read(customHeight, 297), name:'自訂'};
+  }
+  const landscape = orientation.value === 'landscape';
+  const w = landscape ? Math.max(size.w, size.h) : Math.min(size.w, size.h);
+  const h = landscape ? Math.min(size.w, size.h) : Math.max(size.w, size.h);
+  return {w, h, name:size.name, margin:Number(marginSelect.value) || 0};
+}
+
+// 作品維持原本比例，放進扣掉白邊的範圍再置中；作品用原解析度，不會被放大糊掉。
+function composePage(art, paper){
+  const aw = art.naturalWidth || art.width, ah = art.naturalHeight || art.height;
+  const room = {w:paper.w - paper.margin * 2, h:paper.h - paper.margin * 2};
+  const mmPerPx = Math.min(room.w / aw, room.h / ah);
+  let k = 1 / mmPerPx;
+  k = Math.min(k, 4000 / Math.max(paper.w, paper.h));
+  const page = document.createElement('canvas');
+  page.width = Math.round(paper.w * k);
+  page.height = Math.round(paper.h * k);
+  const g = page.getContext('2d');
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, page.width, page.height);
+  const w = aw * mmPerPx * k, h = ah * mmPerPx * k;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(art, (page.width - w) / 2, (page.height - h) / 2, w, h);
+  return {canvas:page, artWidth:aw * mmPerPx, artHeight:ah * mmPerPx};
+}
+
+async function renderPrintPage(){
+  const version = ++printVersion;
+  const paper = paperSize();
+  byId('print-custom').hidden = paperSelect.value !== 'custom';
+  try { localStorage.setItem(printKey, JSON.stringify({paper:paperSelect.value, orientation:orientation.value, margin:paper.margin, width:Number(customWidth.value), height:Number(customHeight.value)})); } catch {}
+  printGo.disabled = byId('print-download').disabled = true;
+  if(!printArt) return;
+  const page = composePage(printArt, paper);
+  const blob = await new Promise(resolve => page.canvas.toBlob(resolve, 'image/jpeg', .92));
+  if(version !== printVersion || !blob) return;
+  if(printPage) URL.revokeObjectURL(printPage.url);
+  printPage = {url:URL.createObjectURL(blob), blob, paper};
+  byId('print-preview').src = printPage.url;
+  printInfo.textContent = paper.name + '：' + paper.w + ' × ' + paper.h + ' mm，作品約 ' + Math.round(page.artWidth) + ' × ' + Math.round(page.artHeight) + ' mm。';
+  printGo.disabled = byId('print-download').disabled = false;
+}
+[paperSelect, orientation, marginSelect].forEach(input => { input.onchange = () => { void renderPrintPage(); }; });
+[customWidth, customHeight].forEach(input => { input.onchange = () => { void renderPrintPage(); }; });
+
+async function openPrintSetup(loadArt, report){
+  printArt = undefined;
+  if(printPage){ URL.revokeObjectURL(printPage.url); printPage = undefined; }
+  byId('print-preview').removeAttribute('src');
+  printInfo.textContent = '正在準備預覽…';
+  printGo.disabled = byId('print-download').disabled = true;
+  printReport = report;
+  printSetup.showModal();
+  try { printArt = await loadArt(); }
+  catch { printInfo.textContent = '作品圖載入失敗，請確認網路後再試。'; return; }
+  await renderPrintPage();
+}
+let printReport = () => {};
+
+function loadRemoteImage(url){
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.crossOrigin = 'anonymous';
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = url;
+  });
+}
+
+printGo.onclick = () => {
+  if(!printPage) return;
+  const {paper} = printPage;
+  // 必須在按下按鈕的當下開新頁，瀏覽器才不會當成廣告視窗擋掉。
+  const sheet = window.open('', '_blank');
+  if(!sheet){
+    printInfo.textContent = '瀏覽器擋住了列印頁。請允許這個網站開啟彈出式視窗，或改用「下載這個尺寸」再列印。';
+    return;
+  }
+  const doc = sheet.document;
+  doc.open();
+  doc.write('<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>茄苳島拼貼作品・列印</title></head><body></body></html>');
+  doc.close();
+  const style = doc.createElement('style');
+  style.textContent = '@page{size:'+paper.w+'mm '+paper.h+'mm;margin:0}'
+    + 'html,body{margin:0;padding:0;background:#ddd;font-family:sans-serif}'
+    + '.bar{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px;background:#fff8e6;font-size:15px}'
+    + '.bar button{padding:8px 18px;font:inherit;border-radius:10px;border:2px solid #c9b27c;background:#ffd76a;cursor:pointer}'
+    + '.sheet{width:'+paper.w+'mm;height:calc('+paper.h+'mm - 1px);margin:16px auto;background:#fff;box-shadow:0 3px 14px rgba(0,0,0,.25);overflow:hidden}'
+    + '.sheet img{display:block;width:100%;height:100%;object-fit:contain}'
+    + '@media print{html,body{background:#fff}.bar{display:none}.sheet{margin:0;box-shadow:none;break-after:avoid;page-break-after:avoid}}';
+  doc.head.append(style);
+  const bar = doc.createElement('div');
+  bar.className = 'bar';
+  const note = doc.createElement('span');
+  note.textContent = paper.name + '（' + paper.w + ' × ' + paper.h + ' mm）・列印視窗請選同樣的紙張、縮放選「預設」或 100%';
+  const again = doc.createElement('button');
+  again.textContent = '🖨️ 列印';
+  again.onclick = () => sheet.print();
+  const close = doc.createElement('button');
+  close.textContent = '關閉這一頁';
+  close.onclick = () => sheet.close();
+  bar.append(note, again, close);
+  const holder = doc.createElement('div');
+  holder.className = 'sheet';
+  const image = doc.createElement('img');
+  image.alt = '茄苳島拼貼作品';
+  holder.append(image);
+  doc.body.append(bar, holder);
+  // 等圖片解碼完成才叫出列印視窗，避免印出空白頁。
+  const reader = new FileReader();
+  reader.onload = async () => {
+    image.src = reader.result;
+    try { await image.decode(); } catch {}
+    setTimeout(() => { try { sheet.focus(); sheet.print(); } catch {} }, 300);
+  };
+  reader.readAsDataURL(printPage.blob);
+  printSetup.close();
+  printReport('已開啟列印頁，可以選擇印表機。沒有跳出列印視窗時，按列印頁上方的「🖨️ 列印」。');
 };
 
-byId('collage-save').onclick = async () => {
-  const button = byId('collage-save');
-  if(!hasPhoto()){ status.textContent = '先放至少一張照片再儲存。'; return; }
-  if(!hooks.accountId()){ status.textContent = '請先登入，才能儲存作品。'; return; }
-  button.disabled = true;
-  status.textContent = '正在儲存作品…';
-  try{
-    const spots = [...new Set(slots.filter(Boolean).map(slot => slot.spot))];
-    const result = await hooks.saveCollage({blob:await exportBlob(), spots, layout:{v:1, slots}, shared:share.checked});
-    if(!result.ok){
-      status.textContent = result.reason === 'login' ? '請先登入，才能儲存作品。' : '作品暫時無法儲存，請確認網路後再試。';
-      return;
-    }
-    wallLoaded = false;
-    const saved = '作品已儲存' + (share.checked ? '，也分享到「大家的作品」了' : '，只有你看得到');
-    status.textContent = saved + '。正在備份到 Notion…';
-    void result.notion.then(ok => {
-      status.textContent = saved + (ok ? '，並已備份到 Notion。' : '。Notion 備份稍後會自動再試。');
-    });
-  }catch{
-    status.textContent = '作品暫時無法儲存，請確認網路後再試。';
-  }finally{
-    button.disabled = false;
-  }
+byId('print-download').onclick = () => {
+  if(!printPage) return;
+  const {paper} = printPage;
+  downloadBlob(printPage.blob, '茄苳島拼貼作品-' + paper.name.replace(/\s/g, '') + '-' + paper.w + 'x' + paper.h + 'mm.jpg');
+};
+
+byId('collage-print').onclick = () => {
+  if(!hasPhoto()){ status.textContent = '先放至少一張照片再列印。'; return; }
+  void saveWork(true);
+  void openPrintSetup(async () => {
+    const output = document.createElement('canvas');
+    output.width = canvas.width;
+    output.height = canvas.height;
+    draw(output, false);
+    return output;
+  }, text => { if(!saving) status.textContent = text; });
 };
 
 // 大家的作品：分享中的作品，加上自己的作品（標示只有你看得到）。
@@ -462,7 +634,12 @@ function openViewer(row, label){
   byId('collage-view-title').textContent = label + ' 的作品';
   viewer.showModal();
 }
-byId('collage-view-print').onclick = () => { if(viewing) printImage(viewing.url); };
+byId('collage-view-print').onclick = () => {
+  if(!viewing) return;
+  const row = viewing;
+  viewer.close();
+  void openPrintSetup(() => loadRemoteImage(row.url), text => { wallStatus.textContent = text; });
+};
 
 function showTab(name){
   const editing = name === 'edit';
