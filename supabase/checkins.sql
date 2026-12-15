@@ -278,7 +278,94 @@ $$;
 revoke all on function public.jiadong_claim_collage_sync(uuid) from public, anon, authenticated;
 grant execute on function public.jiadong_claim_collage_sync(uuid) to service_role;
 
--- 執行結果檢查：五項都應該是 true。
+-- v0.9.0 照片牆：玩家自己決定要不要把景點照片放上照片牆（預設不放）；拼貼作品沿用「分享」勾選。
+-- 照片牆只列出有分享的照片與作品，登入的玩家才看得到。
+create table if not exists public.jiadong_photo_wall (
+  player_id uuid primary key references auth.users(id) on delete cascade,
+  shared boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+alter table public.jiadong_photo_wall enable row level security;
+revoke all on public.jiadong_photo_wall from anon, authenticated;
+grant select on public.jiadong_photo_wall to authenticated;
+drop policy if exists own_photo_wall_select on public.jiadong_photo_wall;
+create policy own_photo_wall_select on public.jiadong_photo_wall for select to authenticated
+  using ((select auth.uid()) = player_id);
+
+create index if not exists jiadong_checkins_photo_path_idx on public.jiadong_checkins (photo_path);
+
+create or replace function jiadong_private.set_photo_wall(share boolean)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  account_id uuid := auth.uid();
+begin
+  if account_id is null then raise exception 'Sign in required' using errcode = '42501'; end if;
+  insert into public.jiadong_photo_wall as w (player_id, shared, updated_at)
+  values (account_id, coalesce(share, false), now())
+  on conflict (player_id) do update set shared = excluded.shared, updated_at = now();
+end;
+$$;
+revoke all on function jiadong_private.set_photo_wall(boolean) from public, anon, authenticated;
+grant execute on function jiadong_private.set_photo_wall(boolean) to authenticated;
+
+create or replace function public.set_jiadong_photo_wall(share boolean)
+returns void
+language sql security invoker set search_path = ''
+as $$ select jiadong_private.set_photo_wall(share); $$;
+revoke all on function public.set_jiadong_photo_wall(boolean) from public, anon;
+grant execute on function public.set_jiadong_photo_wall(boolean) to authenticated;
+
+-- 照片牆內容：分享中的景點照片（kind = photo）與拼貼作品（kind = collage），新的在前。
+create or replace function jiadong_private.list_wall(max_rows integer)
+returns table (kind text, nickname text, landmark smallint, image_path text, updated_at timestamptz, mine boolean)
+language sql stable security definer set search_path = ''
+as $$
+  select * from (
+    select 'photo'::text, coalesce(ch.nickname, '旅人'), c.landmark, c.photo_path, c.checked_at, c.player_id = auth.uid()
+      from public.jiadong_checkins c
+      join public.jiadong_photo_wall w on w.player_id = c.player_id and w.shared
+      left join public.jiadong_characters ch on ch.player_id = c.player_id
+     where auth.uid() is not null
+    union all
+    select 'collage'::text, coalesce(ch.nickname, '旅人'), null::smallint, g.image_path, g.updated_at, g.player_id = auth.uid()
+      from public.jiadong_collages g
+      left join public.jiadong_characters ch on ch.player_id = g.player_id
+     where auth.uid() is not null and g.shared
+  ) as wall (kind, nickname, landmark, image_path, updated_at, mine)
+  order by updated_at desc
+  limit least(greatest(coalesce(max_rows, 300), 1), 600);
+$$;
+revoke all on function jiadong_private.list_wall(integer) from public, anon, authenticated;
+grant execute on function jiadong_private.list_wall(integer) to authenticated;
+
+create or replace function public.list_jiadong_wall(max_rows integer default 300)
+returns table (kind text, nickname text, landmark smallint, image_path text, updated_at timestamptz, mine boolean)
+language sql stable security invoker set search_path = ''
+as $$ select * from jiadong_private.list_wall(max_rows); $$;
+revoke all on function public.list_jiadong_wall(integer) from public, anon;
+grant execute on function public.list_jiadong_wall(integer) to authenticated;
+
+-- 放上照片牆的景點照片，其他登入玩家可以讀取（產生短效網址）；沒放的仍只有本人讀得到。
+create or replace function jiadong_private.photo_on_wall(path text)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (
+    select 1 from public.jiadong_checkins c
+      join public.jiadong_photo_wall w on w.player_id = c.player_id and w.shared
+     where c.photo_path = path
+  );
+$$;
+revoke all on function jiadong_private.photo_on_wall(text) from public, anon, authenticated;
+grant execute on function jiadong_private.photo_on_wall(text) to authenticated;
+
+drop policy if exists jiadong_wall_photo_select on storage.objects;
+create policy jiadong_wall_photo_select on storage.objects for select to authenticated
+  using (bucket_id = 'jiadong-checkins' and name not like '%/collage-%' and jiadong_private.photo_on_wall(name));
+
+-- 執行結果檢查：六項都應該是 true。
 select
   exists (select 1 from storage.buckets where id = 'jiadong-checkins') as bucket_ready,
   (select is_nullable = 'YES' from information_schema.columns
@@ -286,4 +373,6 @@ select
   to_regprocedure('public.submit_jiadong_photo(integer,text)') is not null as function_ready,
   to_regprocedure('public.jiadong_claim_notion_sync(uuid,integer)') is not null as notion_sync_ready,
   to_regprocedure('public.save_jiadong_collage(text,integer[],jsonb,boolean)') is not null
-    and to_regprocedure('public.jiadong_claim_collage_sync(uuid)') is not null as collage_ready;
+    and to_regprocedure('public.jiadong_claim_collage_sync(uuid)') is not null as collage_ready,
+  to_regprocedure('public.set_jiadong_photo_wall(boolean)') is not null
+    and to_regprocedure('public.list_jiadong_wall(integer)') is not null as wall_ready;

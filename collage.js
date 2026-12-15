@@ -634,11 +634,18 @@ function openViewer(row, label){
   byId('collage-view-title').textContent = label + ' 的作品';
   viewer.showModal();
 }
+// 照片牆也用這個大圖視窗：看大圖、列印。
+hooks.viewImage = ({url, title, alt, report}) => {
+  viewing = {url, report};
+  Object.assign(byId('collage-view-image'), {src:url, alt});
+  byId('collage-view-title').textContent = title;
+  viewer.showModal();
+};
 byId('collage-view-print').onclick = () => {
   if(!viewing) return;
   const row = viewing;
   viewer.close();
-  void openPrintSetup(() => loadRemoteImage(row.url), text => { wallStatus.textContent = text; });
+  void openPrintSetup(() => loadRemoteImage(row.url), row.report ?? (text => { wallStatus.textContent = text; }));
 };
 
 function showTab(name){
@@ -654,8 +661,10 @@ byId('collage-tab-wall').onclick = () => { wallLoaded = false; showTab('wall'); 
 
 async function openCollage(){
   keys.clear();
-  const journal = byId('journal');
-  if(journal.open) journal.close();
+  for(const id of ['journal', 'photo-wall']){
+    const other = byId(id);
+    if(other.open) other.close();
+  }
   images.clear();
   wallLoaded = false;
   showTab('edit');
@@ -673,4 +682,5 @@ async function openCollage(){
 }
 
 byId('collage-open').onclick = () => { void openCollage(); };
+hooks.openCollage = () => { void openCollage(); };
 }

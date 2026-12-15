@@ -42,7 +42,7 @@ let walk = 0;
 const keys = new Set();
 const buttons = [];
 // 給其他玩法（orchard.js）接上的掛勾
-const hooks = {objects:()=>[], openPlace:()=>false, clue:()=>{}, rewardShopRound:()=>{}, playShopMatch:()=>{}, accountId:()=>null, saveCharacter:async()=>true, onlineObjects:()=>[], onlineFrame:()=>{}, refreshRankings:()=>{}, submitResult:async()=>false, launchCannon:()=>{}, step:()=>{}, checkinDone:()=>false, renderCheckin:()=>{}, renderAlbum:()=>{}, uploadCheckin:async()=>({ok:false,reason:'offline'}), loadCheckins:async()=>[], photoUrl:async()=>null, accountChanged:()=>{}, photoAdded:()=>{}, checkinPhotos:()=>[], checkinPhoto:async()=>null, downloadPhoto:async()=>null, loadCollage:async()=>null, saveCollage:async()=>({ok:false,reason:'offline'}), listCollages:async()=>[]};
+const hooks = {objects:()=>[], openPlace:()=>false, clue:()=>{}, rewardShopRound:()=>{}, playShopMatch:()=>{}, accountId:()=>null, saveCharacter:async()=>true, onlineObjects:()=>[], onlineFrame:()=>{}, refreshRankings:()=>{}, submitResult:async()=>false, launchCannon:()=>{}, step:()=>{}, checkinDone:()=>false, renderCheckin:()=>{}, renderAlbum:()=>{}, uploadCheckin:async()=>({ok:false,reason:'offline'}), loadCheckins:async()=>[], photoUrl:async()=>null, accountChanged:()=>{}, photoAdded:()=>{}, checkinPhotos:()=>[], checkinPhoto:async()=>null, downloadPhoto:async()=>null, loadCollage:async()=>null, saveCollage:async()=>({ok:false,reason:'offline'}), listCollages:async()=>[], openCollage:()=>{}, viewImage:()=>{}, listWall:async()=>null, getWallShare:async()=>null, setWallShare:async()=>false};
 
 function persist(){
   if(!hooks.accountId()) saved.profile=profile;

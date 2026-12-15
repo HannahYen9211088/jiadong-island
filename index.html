@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
-<link rel="stylesheet" href="style.css?v=collage-print">
+<link rel="stylesheet" href="style.css?v=photo-wall">
 <body>
 <section class="world" aria-label="茄苳島地圖">
   <div class="map" id="map"><canvas id="world" width="1350" height="1080" aria-label="茄苳島步行地圖"></canvas></div>
@@ -38,6 +38,14 @@
   </div>
 </nav>
 <p class="status" role="status" id="status"></p>
+<aside class="output-banner" id="output-banner" aria-label="拼貼輸出與照片牆">
+  <div class="output-banner-text"><b id="output-banner-title"></b><span id="output-banner-note"></span></div>
+  <div class="output-banner-actions">
+    <button type="button" class="btn" id="output-banner-collage">🖼️ 做拼貼・列印</button>
+    <button type="button" class="btn ghost" id="output-banner-wall">📸 照片牆</button>
+    <button type="button" class="round-btn output-banner-toggle" id="output-banner-toggle" aria-expanded="true" aria-label="收起標示" title="收起標示">−</button>
+  </div>
+</aside>
 
 <div class="setup-wrap" id="setup">
   <section class="card" aria-labelledby="setup-title">
@@ -192,8 +200,10 @@
       <div id="checkin-album" class="checkin-album" role="list" aria-label="七個景點的打卡照片"></div>
       <input class="visually-hidden" type="file" id="album-file" accept="image/*" tabindex="-1" aria-hidden="true">
       <p id="album-status" class="fine" role="status"></p>
+      <label class="collage-share"><input type="checkbox" class="wall-share-toggle">把我的景點照片放上「照片牆」</label>
     </details>
     <button class="btn wide" id="collage-open" type="button">🖼️ 拼貼作品：排版・列印・看大家的作品</button>
+    <button class="btn ghost wide" id="wall-open" type="button">📸 照片牆：大家的景點照片與拼貼作品</button>
     <details id="grape-story">
       <summary>地方故事・茄苳社區巨峰葡萄園</summary>
       <p>大村氣候溫暖乾燥、土質鬆軟肥沃。在茄苳路一、二段與松槐路一帶，可以看見葡萄園與溫室棚架。巨峰葡萄一年有兩個主要產季，夏果約在 5 月底至 7 月初，冬果約在 12 月底至隔年 1 月。</p>
@@ -252,14 +262,14 @@
           <div id="collage-photos" class="collage-photos"></div>
           <label class="collage-zoom">放大縮小<input type="range" id="collage-zoom" min="1" max="3" step="0.01" value="1"></label>
           <button type="button" class="btn ghost" id="collage-clear">清空這一格</button>
-          <label class="collage-share"><input type="checkbox" id="collage-share">分享到「大家的作品」</label>
+          <label class="collage-share"><input type="checkbox" id="collage-share">分享到「大家的作品」和照片牆</label>
           <div class="collage-actions">
             <button type="button" class="btn" id="collage-save">儲存作品</button>
             <button type="button" class="btn ghost" id="collage-print">🖨️ 列印</button>
             <button type="button" class="btn ghost" id="collage-download">下載圖片</button>
           </div>
           <p id="collage-status" class="fine" role="status"></p>
-          <p class="fine">不管有沒有勾選分享，作品都會備份一份到主辦單位的 Notion；勾選分享，其他玩家才看得到。按列印或下載時也會自動儲存。</p>
+          <p class="fine">不管有沒有勾選分享，作品都會備份一份到主辦單位的 Notion；勾選分享，其他玩家和照片牆才看得到。按列印或下載時也會自動儲存。</p>
         </div>
       </div>
     </section>
@@ -278,6 +288,32 @@
       <button type="button" class="btn ghost" id="collage-view-print">🖨️ 列印</button>
       <form method="dialog"><button class="btn">關閉</button></form>
     </div>
+  </div>
+</dialog>
+<dialog id="photo-wall" class="puzzle-dialog photo-wall" aria-labelledby="photo-wall-title">
+  <div class="dialogue-box">
+    <div class="wall-head">
+      <div>
+        <h2 id="photo-wall-title">茄苳島照片牆</h2>
+        <p id="wall-summary" class="wall-summary"></p>
+      </div>
+      <div class="wall-controls">
+        <button type="button" class="btn ghost" id="wall-exhibit">📺 展示模式</button>
+        <button type="button" class="btn ghost" id="wall-refresh">重新整理</button>
+        <form method="dialog"><button class="btn">關閉</button></form>
+      </div>
+    </div>
+    <div class="wall-bar">
+      <div class="collage-tabs wall-filters" role="group" aria-label="照片牆分類">
+        <button type="button" class="btn ghost" data-filter="all" aria-pressed="true">全部</button>
+        <button type="button" class="btn ghost" data-filter="spots" aria-pressed="false">依景點看照片</button>
+        <button type="button" class="btn ghost" data-filter="collage" aria-pressed="false">拼貼作品</button>
+      </div>
+      <label class="collage-share wall-share"><input type="checkbox" class="wall-share-toggle">把我的景點照片放上照片牆</label>
+    </div>
+    <p id="wall-status" class="fine" role="status"></p>
+    <div id="wall-content" class="wall-content"></div>
+    <button type="button" class="btn wall-exit" id="wall-exit">離開展示模式</button>
   </div>
 </dialog>
 <dialog id="print-setup" class="puzzle-dialog print-setup" aria-labelledby="print-setup-title">
@@ -329,12 +365,13 @@
 </dialog>
 <audio id="island-music" src="audio/island-breeze.wav" loop preload="none"></audio>
 <script src="landmarks.js?v=cannon-cost"></script>
-<script src="island.js?v=collage-print"></script>
+<script src="island.js?v=photo-wall"></script>
 <script src="orchard.js?v=sound-on"></script>
-<script src="puzzle.js?v=collage-print"></script>
-<script src="checkin.js?v=collage-print"></script>
+<script src="puzzle.js?v=photo-wall"></script>
+<script src="checkin.js?v=photo-wall"></script>
 <script src="shop-sort.js?v=cannon-cost"></script>
-<script src="collage.js?v=collage-print"></script>
-<script src="multiplayer.js?v=collage-print"></script>
+<script src="collage.js?v=photo-wall"></script>
+<script src="wall.js?v=photo-wall"></script>
+<script src="multiplayer.js?v=photo-wall"></script>
 </body>
 </html>

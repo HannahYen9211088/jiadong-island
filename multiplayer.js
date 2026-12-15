@@ -429,6 +429,30 @@ hooks.listCollages = async () => {
   return data.map(row => ({...row,url:urls.get(row.image_path)})).filter(row => row.url);
 };
 
+// 照片牆：玩家自己選要不要放上景點照片；牆上只列出有分享的照片與拼貼作品。
+hooks.getWallShare = async () => {
+  if(!client || !user) return null;
+  const {data,error} = await client.from('jiadong_photo_wall').select('shared').eq('player_id',user.id).maybeSingle();
+  return error ? null : !!data?.shared;
+};
+
+hooks.setWallShare = async share => {
+  if(!client || !user) return false;
+  const {error} = await client.rpc('set_jiadong_photo_wall',{share:!!share});
+  return !error;
+};
+
+hooks.listWall = async () => {
+  if(!client) return null;
+  if(!user) return {login:true,rows:[]};
+  const {data,error} = await client.rpc('list_jiadong_wall',{max_rows:300});
+  if(error) return null;
+  if(!data?.length) return {rows:[]};
+  const signed = await client.storage.from(checkinBucket).createSignedUrls(data.map(row => row.image_path),3600);
+  const urls = new Map((signed.data ?? []).filter(item => item.signedUrl).map(item => [item.path,item.signedUrl]));
+  return {rows:data.map(row => ({...row,url:urls.get(row.image_path)})).filter(row => row.url)};
+};
+
 async function joinRanking(){
   try{
     const previous = rankChannel;
