@@ -56,7 +56,7 @@ jobs:
             echo "::error::Supabase 沒有接受這次執行（HTTP $status）。權杖要屬於能管理這個專案的帳號。"
             exit 1
           fi
-          ready=$(jq -r '[.. | objects | select(has("bucket_ready"))] | if length == 0 then "unknown" else (.[0] | (.bucket_ready and .spots_ready and .function_ready) | tostring) end' response.json 2>/dev/null || echo unknown)
+          ready=$(jq -r '[.. | objects | select(has("bucket_ready"))] | if length == 0 then "unknown" else (.[0] | (.bucket_ready and .function_ready and (.collage_ready // true)) | tostring) end' response.json 2>/dev/null || echo unknown)
           if [ "$ready" = "false" ]; then
             echo "::error::SQL 已執行，但檢查結果不完整，請看上方回應。"
             exit 1

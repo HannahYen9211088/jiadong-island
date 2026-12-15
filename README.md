@@ -19,6 +19,7 @@
 - `puzzle.js` 包含七條景點線索、我的旅遊拼圖、拼圖與慶典解鎖。
 - `landmarks.js` 包含七個景點的地址與故事。
 - `checkin.js` 包含景點照片打卡與打卡相簿。
+- `collage.js` 包含拼貼作品的排版、作品牆、列印與下載。
 
 - `img/carbide.png` 是電土的圖，`img/cannon-island.jpg` 是竹筒炮島的插圖。
 
@@ -43,7 +44,7 @@
 
 之後修改 `supabase/checkins.sql` 時，再跑一次同一個 workflow 即可，重複執行不會出錯。
 
-不想設定權杖的話，也可以打開 Supabase 專案的 **SQL Editor**，把 `supabase/checkins.sql` 全部貼上後按 Run，最後一列四個欄位都是 `true` 就完成了。
+不想設定權杖的話，也可以打開 Supabase 專案的 **SQL Editor**，把 `supabase/checkins.sql` 全部貼上後按 Run，最後一列五個欄位都是 `true` 就完成了。
 
 ### 同步到 Notion（Notion 資料庫擁有者做一次）
 
@@ -52,6 +53,17 @@
 3. 到 Supabase 專案的 **Edge Functions → Secrets**，新增 `NOTION_TOKEN`，值貼上第 1 步的密鑰。
 
 函式原始碼在 `supabase/functions/jiadong-checkin-notion/`，部署時關閉「Verify JWT」（函式自己驗證玩家身分）。要換資料庫時，另設 Secret `NOTION_DATABASE_ID`。
+
+## 拼貼作品
+
+- 在「我的旅遊拼圖」按「🖼️ 拼貼作品」進入。版型是 `img/collage-template.webp`（1122×1402），左邊有四格相框。
+- 「我的作品」：先點一格相框（或按 1–4），再從「我的景點照片」選一張放進去。拖曳照片調整位置，滑桿或滑鼠滾輪放大縮小；鍵盤可用方向鍵移動、加減號縮放。排版會暫存在這台裝置，關掉再開會接著編。
+- 「儲存作品」把成品存成 JPEG，一人一件，重新儲存會取代舊作品並刪掉舊圖。勾選「分享到『大家的作品』」，其他登入的玩家才看得到；沒勾的只有本人看得到。
+- 「大家的作品」列出分享中的作品，點一下看大圖，也能直接列印。
+- 「🖨️ 列印」會打開瀏覽器的列印視窗，頁面只放作品（A4 直式），電腦接了印表機就能直接印，也可以存成 PDF。「下載圖片」存一份 JPEG。
+- 儲存後，Edge Function `jiadong-collage-notion` 把作品圖、作者、用到的景點、是否分享與更新時間備份到 Notion 資料庫「茄苳島拼貼作品」，一人一頁，重新儲存會更新同一頁；寫入失敗的，下次登入時自動補送。
+- 資料表 `jiadong_collages` 與函式 `save_jiadong_collage`、`list_jiadong_collages` 在 `supabase/checkins.sql` 的 v0.8.0 段。作品圖和打卡照片放在同一個私人 bucket 的「玩家 ID/collage-時間.jpg」。
+- 函式原始碼在 `supabase/functions/jiadong-collage-notion/`，和打卡同步共用 Secret `NOTION_TOKEN`，部署時一樣關閉「Verify JWT」。Notion 資料庫要連到同一個整合「茄苳島打卡同步」；要換資料庫時，另設 Secret `NOTION_COLLAGE_DATABASE_ID`。
 
 ## 線上多人
 
@@ -81,3 +93,4 @@ GitHub 的歷史快照保存在 `versions/` 分支。
 - `v0.5.0` 現場拍照打卡：答對線索並在景點現場定位、拍照後，才能拿到該景點的拼圖片；加入打卡相簿與 Supabase 私人照片儲存。
 - `v0.6.0` 一定要登入才能上島（取消遊客模式）；打卡照片自動寫進 Notion「茄苳島打卡照片」資料庫，打卡前告知照片用途。
 - `v0.7.0` 取消 GPS 定位：上傳該景點的照片就算完成照片任務，可以當場拍或之後從相簿選，也能在「我的旅遊拼圖」一次補齊。
+- `v0.8.0` 拼貼作品：把自己的景點照片排進四格版型，可儲存、分享到「大家的作品」、直接列印或下載；作品同時備份到 Notion「茄苳島拼貼作品」。

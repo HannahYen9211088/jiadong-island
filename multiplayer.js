@@ -106,7 +106,10 @@ async function applyAccount(next){
   void joinPresence();
   void joinRanking();
   hooks.accountChanged();
-  if(user) syncNotion({});
+  if(user){
+    syncNotion({});
+    void syncCollageNotion();
+  }
 }
 
 // 打卡成功後請伺服器把照片寫進 Notion；不帶 landmark 時補送這個帳號尚未同步的打卡。
@@ -376,6 +379,54 @@ hooks.photoUrl = async path => {
   if(!client || !user) return null;
   const {data,error} = await client.storage.from(checkinBucket).createSignedUrl(path,3600);
   return error ? null : data.signedUrl;
+};
+
+hooks.downloadPhoto = async path => {
+  if(!client || !user) return null;
+  const {data,error} = await client.storage.from(checkinBucket).download(path);
+  return error ? null : data;
+};
+
+// 拼貼作品：一人一件，每次儲存都換新檔名，存好後刪掉舊圖，再請伺服器備份到 Notion。
+function syncCollageNotion(){
+  if(!client || !user) return Promise.resolve(false);
+  return client.functions.invoke('jiadong-collage-notion',{body:{}})
+    .then(result => !result.error).catch(() => false);
+}
+
+hooks.loadCollage = async () => {
+  if(!client || !user) return null;
+  const {data,error} = await client.from('jiadong_collages').select('image_path,spots,layout,shared,updated_at').eq('player_id',user.id).maybeSingle();
+  return error ? null : data;
+};
+
+hooks.saveCollage = async ({blob,spots,layout,shared}) => {
+  if(!client) return {ok:false,reason:'offline'};
+  if(!user) return {ok:false,reason:'login'};
+  const path = user.id+'/collage-'+Date.now()+'.jpg';
+  try{
+    const previous = await hooks.loadCollage();
+    const upload = await client.storage.from(checkinBucket).upload(path,blob,{contentType:'image/jpeg',upsert:false});
+    if(upload.error) return {ok:false,reason:'server'};
+    const result = await client.rpc('save_jiadong_collage',{photo:path,spot_list:spots,arrangement:layout,share:shared});
+    if(result.error){
+      await client.storage.from(checkinBucket).remove([path]).catch(() => {});
+      return {ok:false,reason:'server'};
+    }
+    if(previous?.image_path && previous.image_path !== path) await client.storage.from(checkinBucket).remove([previous.image_path]).catch(() => {});
+    return {ok:true,path,notion:syncCollageNotion()};
+  }catch{
+    return {ok:false,reason:'offline'};
+  }
+};
+
+hooks.listCollages = async () => {
+  if(!client || !user) return [];
+  const {data,error} = await client.rpc('list_jiadong_collages',{max_rows:60});
+  if(error || !data?.length) return [];
+  const signed = await client.storage.from(checkinBucket).createSignedUrls(data.map(row => row.image_path),3600);
+  const urls = new Map((signed.data ?? []).filter(item => item.signedUrl).map(item => [item.path,item.signedUrl]));
+  return data.map(row => ({...row,url:urls.get(row.image_path)})).filter(row => row.url);
 };
 
 async function joinRanking(){

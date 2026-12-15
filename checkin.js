@@ -119,6 +119,17 @@ function render(){
 
 hooks.checkinDone = index => !!state[index];
 
+// 給拼貼作品用：列出已上傳照片的景點，並取回原尺寸照片（還沒上傳的先用這台裝置暫存的那張）。
+hooks.checkinPhotos = () => Object.keys(state).map(Number).filter(isSpot).sort((a, b) => a - b)
+  .map(index => ({index, name:spotName(index), thumb:state[index].thumb, path:state[index].path}));
+
+hooks.checkinPhoto = async index => {
+  if(!state[index]) return null;
+  const item = await pending('readonly', store => store.get(index)).catch(() => null);
+  if(item?.blob) return item.blob;
+  return state[index].path ? hooks.downloadPhoto(state[index].path) : null;
+};
+
 hooks.renderCheckin = (index, onDone) => {
   current = index;
   afterCheckin = onDone;

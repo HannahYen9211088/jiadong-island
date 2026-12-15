@@ -1,4 +1,4 @@
--- 景點照片打卡（v0.5.0 起；v0.7.0 取消定位檢查）
+-- 景點照片打卡（v0.5.0 起；v0.7.0 取消定位檢查；v0.8.0 加拼貼作品）
 -- 在 multiplayer.sql 之後執行。可以重複執行：已存在的設定會被更新，不會重複建立。
 -- 執行方式：GitHub Actions「套用 Supabase 打卡設定」，或貼到 Supabase SQL Editor。
 -- 照片放在私人 bucket，玩家只能讀寫自己的「玩家 ID/」資料夾。
@@ -171,10 +171,119 @@ as $$ select jiadong_private.submit_photo(spot, photo); $$;
 revoke all on function public.submit_jiadong_photo(integer, text) from public, anon;
 grant execute on function public.submit_jiadong_photo(integer, text) to authenticated;
 
--- 執行結果檢查：四項都應該是 true。
+-- v0.8.0 拼貼作品：玩家把自己的景點照片排進四格版型，一人一件，可選擇分享到「大家的作品」。
+-- 作品圖放在同一個私人 bucket 的「玩家 ID/collage-時間.jpg」；分享的作品其他登入玩家才讀得到。
+create table if not exists public.jiadong_collages (
+  player_id uuid primary key references auth.users(id) on delete cascade,
+  image_path text not null check (char_length(image_path) <= 200),
+  spots smallint[] not null default '{}',
+  layout jsonb not null default '{}'::jsonb check (octet_length(layout::text) <= 4000),
+  shared boolean not null default false,
+  updated_at timestamptz not null default now(),
+  notion_page_id text,
+  notion_synced_at timestamptz,
+  notion_claimed_at timestamptz
+);
+alter table public.jiadong_collages enable row level security;
+revoke all on public.jiadong_collages from anon, authenticated;
+grant select on public.jiadong_collages to authenticated;
+drop policy if exists own_collage_select on public.jiadong_collages;
+create policy own_collage_select on public.jiadong_collages for select to authenticated
+  using ((select auth.uid()) = player_id);
+
+create or replace function jiadong_private.save_collage(photo text, spot_list integer[], arrangement jsonb, share boolean)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  account_id uuid := auth.uid();
+begin
+  if account_id is null then raise exception 'Sign in required' using errcode = '42501'; end if;
+  if photo is null or split_part(photo, '/', 1) <> account_id::text or not exists (
+    select 1 from storage.objects where bucket_id = 'jiadong-checkins' and name = photo
+  ) then
+    raise exception 'Image required';
+  end if;
+  if spot_list is null or cardinality(spot_list) > 4
+     or exists (select 1 from unnest(spot_list) as s where s is null or s not between 0 and 6) then
+    raise exception 'Invalid spots';
+  end if;
+  if arrangement is null or octet_length(arrangement::text) > 4000 then raise exception 'Invalid layout'; end if;
+  insert into public.jiadong_collages as c (player_id, image_path, spots, layout, shared, updated_at)
+  values (account_id, photo, spot_list::smallint[], arrangement, coalesce(share, false), now())
+  on conflict (player_id) do update
+  set image_path = excluded.image_path,
+      spots = excluded.spots,
+      layout = excluded.layout,
+      shared = excluded.shared,
+      updated_at = now();
+end;
+$$;
+revoke all on function jiadong_private.save_collage(text, integer[], jsonb, boolean) from public, anon, authenticated;
+grant execute on function jiadong_private.save_collage(text, integer[], jsonb, boolean) to authenticated;
+
+create or replace function public.save_jiadong_collage(photo text, spot_list integer[], arrangement jsonb, share boolean)
+returns void
+language sql security invoker set search_path = ''
+as $$ select jiadong_private.save_collage(photo, spot_list, arrangement, share); $$;
+revoke all on function public.save_jiadong_collage(text, integer[], jsonb, boolean) from public, anon;
+grant execute on function public.save_jiadong_collage(text, integer[], jsonb, boolean) to authenticated;
+
+-- 作品牆：分享的作品加上自己的作品，附綽號，新的在前。
+create or replace function jiadong_private.list_collages(max_rows integer)
+returns table (nickname text, image_path text, spots smallint[], updated_at timestamptz, mine boolean, shared boolean)
+language sql stable security definer set search_path = ''
+as $$
+  select coalesce(ch.nickname, '旅人'), c.image_path, c.spots, c.updated_at, c.player_id = auth.uid(), c.shared
+    from public.jiadong_collages c
+    left join public.jiadong_characters ch on ch.player_id = c.player_id
+   where auth.uid() is not null and (c.shared or c.player_id = auth.uid())
+   order by c.updated_at desc
+   limit least(greatest(coalesce(max_rows, 60), 1), 120);
+$$;
+revoke all on function jiadong_private.list_collages(integer) from public, anon, authenticated;
+grant execute on function jiadong_private.list_collages(integer) to authenticated;
+
+create or replace function public.list_jiadong_collages(max_rows integer default 60)
+returns table (nickname text, image_path text, spots smallint[], updated_at timestamptz, mine boolean, shared boolean)
+language sql stable security invoker set search_path = ''
+as $$ select * from jiadong_private.list_collages(max_rows); $$;
+revoke all on function public.list_jiadong_collages(integer) from public, anon;
+grant execute on function public.list_jiadong_collages(integer) to authenticated;
+
+-- 分享中的作品圖，其他登入玩家可以讀取（產生短效網址）；沒分享的仍只有本人讀得到。
+create or replace function jiadong_private.collage_is_shared(path text)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$ select exists (select 1 from public.jiadong_collages where image_path = path and shared); $$;
+revoke all on function jiadong_private.collage_is_shared(text) from public, anon, authenticated;
+grant execute on function jiadong_private.collage_is_shared(text) to authenticated;
+
+drop policy if exists jiadong_collage_shared_select on storage.objects;
+create policy jiadong_collage_shared_select on storage.objects for select to authenticated
+  using (bucket_id = 'jiadong-checkins' and name like '%/collage-%' and jiadong_private.collage_is_shared(name));
+
+-- 只給 Edge Function（service_role）用：領取這個玩家尚未備份到 Notion 的作品。
+create or replace function public.jiadong_claim_collage_sync(account uuid)
+returns setof public.jiadong_collages
+language sql set search_path = ''
+as $$
+  update public.jiadong_collages as c
+     set notion_claimed_at = now()
+   where c.player_id = account
+     and (c.notion_synced_at is null or c.notion_synced_at < c.updated_at)
+     and (c.notion_claimed_at is null or c.notion_claimed_at < now() - interval '2 minutes')
+  returning c.*;
+$$;
+revoke all on function public.jiadong_claim_collage_sync(uuid) from public, anon, authenticated;
+grant execute on function public.jiadong_claim_collage_sync(uuid) to service_role;
+
+-- 執行結果檢查：五項都應該是 true。
 select
   exists (select 1 from storage.buckets where id = 'jiadong-checkins') as bucket_ready,
   (select is_nullable = 'YES' from information_schema.columns
     where table_schema = 'public' and table_name = 'jiadong_checkins' and column_name = 'distance_m') as gps_optional,
   to_regprocedure('public.submit_jiadong_photo(integer,text)') is not null as function_ready,
-  to_regprocedure('public.jiadong_claim_notion_sync(uuid,integer)') is not null as notion_sync_ready;
+  to_regprocedure('public.jiadong_claim_notion_sync(uuid,integer)') is not null as notion_sync_ready,
+  to_regprocedure('public.save_jiadong_collage(text,integer[],jsonb,boolean)') is not null
+    and to_regprocedure('public.jiadong_claim_collage_sync(uuid)') is not null as collage_ready;

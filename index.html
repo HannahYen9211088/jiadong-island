@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
-<link rel="stylesheet" href="style.css?v=photo-upload">
+<link rel="stylesheet" href="style.css?v=collage">
 <body>
 <section class="world" aria-label="茄苳島地圖">
   <div class="map" id="map"><canvas id="world" width="1350" height="1080" aria-label="茄苳島步行地圖"></canvas></div>
@@ -193,6 +193,7 @@
       <input class="visually-hidden" type="file" id="album-file" accept="image/*" tabindex="-1" aria-hidden="true">
       <p id="album-status" class="fine" role="status"></p>
     </details>
+    <button class="btn wide" id="collage-open" type="button">🖼️ 拼貼作品：排版・列印・看大家的作品</button>
     <details id="grape-story">
       <summary>地方故事・茄苳社區巨峰葡萄園</summary>
       <p>大村氣候溫暖乾燥、土質鬆軟肥沃。在茄苳路一、二段與松槐路一帶，可以看見葡萄園與溫室棚架。巨峰葡萄一年有兩個主要產季，夏果約在 5 月底至 7 月初，冬果約在 12 月底至隔年 1 月。</p>
@@ -230,13 +231,64 @@
     </div>
   </div>
 </dialog>
+<dialog id="collage" class="puzzle-dialog collage-dialog" aria-labelledby="collage-title">
+  <div class="dialogue-box">
+    <h2 id="collage-title">茄苳拼貼作品</h2>
+    <div class="collage-tabs" role="tablist" aria-label="拼貼作品">
+      <button type="button" class="btn ghost" role="tab" id="collage-tab-edit" aria-controls="collage-editor" aria-selected="true">我的作品</button>
+      <button type="button" class="btn ghost" role="tab" id="collage-tab-wall" aria-controls="collage-gallery" aria-selected="false">大家的作品</button>
+    </div>
+    <section id="collage-editor" role="tabpanel" aria-labelledby="collage-tab-edit">
+      <div class="collage-layout">
+        <div class="collage-stage">
+          <canvas id="collage-canvas" width="1122" height="1402" tabindex="0" aria-label="拼貼版型。點相框選格子，拖曳照片調整位置，方向鍵移動、加減號縮放。"></canvas>
+        </div>
+        <div class="collage-side">
+          <div class="collage-slots" id="collage-slots" role="group" aria-label="選擇相框">
+            <span>相框</span>
+            <button type="button" aria-label="第 1 格">1</button><button type="button" aria-label="第 2 格">2</button><button type="button" aria-label="第 3 格">3</button><button type="button" aria-label="第 4 格">4</button>
+          </div>
+          <h3>我的景點照片</h3>
+          <div id="collage-photos" class="collage-photos"></div>
+          <label class="collage-zoom">放大縮小<input type="range" id="collage-zoom" min="1" max="3" step="0.01" value="1"></label>
+          <button type="button" class="btn ghost" id="collage-clear">清空這一格</button>
+          <label class="collage-share"><input type="checkbox" id="collage-share">分享到「大家的作品」</label>
+          <div class="collage-actions">
+            <button type="button" class="btn" id="collage-save">儲存作品</button>
+            <button type="button" class="btn ghost" id="collage-print">🖨️ 列印</button>
+            <button type="button" class="btn ghost" id="collage-download">下載圖片</button>
+          </div>
+          <p id="collage-status" class="fine" role="status"></p>
+          <p class="fine">儲存後會同時備份一份到主辦單位的 Notion。</p>
+        </div>
+      </div>
+    </section>
+    <section id="collage-gallery" role="tabpanel" aria-labelledby="collage-tab-wall" hidden>
+      <p id="collage-wall-status" class="fine" role="status"></p>
+      <div id="collage-wall" class="collage-wall" role="list"></div>
+    </section>
+    <form method="dialog" class="dialogue-actions"><button class="btn">回到地圖</button></form>
+  </div>
+</dialog>
+<dialog id="collage-view" class="puzzle-dialog collage-view" aria-labelledby="collage-view-title">
+  <div class="dialogue-box">
+    <h2 id="collage-view-title">作品</h2>
+    <img id="collage-view-image" alt="">
+    <div class="dialogue-actions collage-actions">
+      <button type="button" class="btn ghost" id="collage-view-print">🖨️ 列印</button>
+      <form method="dialog"><button class="btn">關閉</button></form>
+    </div>
+  </div>
+</dialog>
+<div id="print-sheet"><img id="print-image" alt=""></div>
 <audio id="island-music" src="audio/island-breeze.wav" loop preload="none"></audio>
 <script src="landmarks.js?v=cannon-cost"></script>
-<script src="island.js?v=photo-upload"></script>
+<script src="island.js?v=collage"></script>
 <script src="orchard.js?v=sound-on"></script>
-<script src="puzzle.js?v=photo-upload"></script>
-<script src="checkin.js?v=photo-upload"></script>
+<script src="puzzle.js?v=collage"></script>
+<script src="checkin.js?v=collage"></script>
 <script src="shop-sort.js?v=cannon-cost"></script>
-<script src="multiplayer.js?v=photo-upload"></script>
+<script src="collage.js?v=collage"></script>
+<script src="multiplayer.js?v=collage"></script>
 </body>
 </html>

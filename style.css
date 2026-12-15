@@ -496,3 +496,50 @@ dialog.network-dialog{width:min(480px,calc(100vw - 22px));max-height:calc(100dvh
 .album-card button.album-photo:hover,.album-card button.album-photo:focus-visible{border-style:solid;background:#fdeec9}
 .album-photo img{width:100%;height:100%;object-fit:cover}
 .album-card figcaption{margin-top:3px;line-height:1.25}
+/* ---------- 拼貼作品：四格版型排版、作品牆、列印 ---------- */
+#collage-open{margin:8px 0 4px}
+dialog.collage-dialog{width:min(1000px,calc(100vw - 20px))}
+.collage-tabs{display:flex;gap:8px;margin:10px 0}
+.collage-tabs .btn{min-height:40px;padding:6px 18px}
+.collage-tabs .btn[aria-selected=true]{background:var(--sun);box-shadow:0 3px 0 var(--sun-dark)}
+.collage-layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:start}
+.collage-stage{display:grid;place-items:center;padding:10px;background:#f1ecd7;border-radius:16px}
+#collage-canvas{display:block;width:auto;height:auto;max-width:100%;max-height:72dvh;border-radius:10px;box-shadow:0 3px 10px rgba(90,70,40,.2);touch-action:none;cursor:grab}
+#collage-canvas.dragging{cursor:grabbing}
+#collage-canvas:focus-visible{outline:3px solid var(--mint-dark);outline-offset:3px}
+.collage-side h3{margin:12px 0 6px;font-size:15px;font-weight:400}
+.collage-slots{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.collage-slots button{min-width:42px;min-height:42px;border:2px solid var(--line);border-radius:12px;background:#fff;font:inherit;color:inherit;cursor:pointer}
+.collage-slots button.filled{background:#e3f6ef}
+.collage-slots button[aria-pressed=true]{border-color:var(--mint-dark);box-shadow:0 0 0 2px var(--mint-dark) inset}
+.collage-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px}
+.collage-photo{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px;border:2px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-size:12px;line-height:1.25;color:inherit;cursor:pointer}
+.collage-photo .thumb{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#fff8e6;font-size:20px}
+.collage-photo img{width:100%;height:100%;object-fit:cover}
+.collage-photo.used{border-color:var(--mint-dark)}
+@media(hover:hover){.collage-photo:hover{background:#fdf5dd}}
+.collage-zoom{display:flex;align-items:center;gap:8px;margin:12px 0 8px;font-size:14px}
+.collage-zoom input{flex:1;accent-color:var(--mint-dark)}
+.collage-side #collage-clear{min-height:38px;padding:6px 14px;font-size:14px}
+.collage-share{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;cursor:pointer}
+.collage-share input{width:20px;height:20px;accent-color:var(--mint-dark)}
+.collage-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.collage-side .fine{text-align:left}
+.collage-wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:8px}
+.collage-card{margin:0;text-align:center;font-size:13px}
+.collage-card button{display:block;width:100%;padding:0;border:0;border-radius:12px;overflow:hidden;background:#fff;box-shadow:var(--shadow);cursor:zoom-in}
+.collage-card.mine button{outline:3px solid var(--mint);outline-offset:2px}
+.collage-card img{display:block;width:100%;aspect-ratio:1122/1402;object-fit:cover}
+.collage-card figcaption{margin-top:6px}
+dialog.collage-view{width:min(620px,calc(100vw - 20px))}
+#collage-view-image{display:block;width:100%;max-height:70dvh;object-fit:contain;margin-top:8px}
+.collage-view .collage-actions{justify-content:flex-end}
+#print-sheet{display:none}
+@media(max-width:760px){.collage-layout{grid-template-columns:1fr}#collage-canvas{max-height:62dvh}}
+@media print{
+  @page{size:A4 portrait;margin:8mm}
+  html,body{height:auto;overflow:visible;background:#fff !important}
+  body>*:not(#print-sheet){display:none !important}
+  #print-sheet{display:block !important}
+  #print-image{display:block;width:100%;max-width:194mm;max-height:279mm;margin:0 auto;object-fit:contain}
+}
