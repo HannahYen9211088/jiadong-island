@@ -1,9 +1,9 @@
--- 現場拍照打卡（v0.5.0）
+-- 景點照片打卡（v0.5.0 起；v0.7.0 取消定位檢查）
 -- 在 multiplayer.sql 之後執行。可以重複執行：已存在的設定會被更新，不會重複建立。
 -- 執行方式：GitHub Actions「套用 Supabase 打卡設定」，或貼到 Supabase SQL Editor。
 -- 照片放在私人 bucket，玩家只能讀寫自己的「玩家 ID/」資料夾。
--- 打卡紀錄只能經由 submit_jiadong_checkin 寫入，資料庫會用景點座標再驗證一次距離。
--- 不保存玩家的經緯度，只記錄與景點的距離和定位誤差。
+-- 打卡紀錄只能經由資料庫函式寫入；v0.7.0 起新版頁面用 submit_jiadong_photo，只檢查照片確實上傳過。
+-- 不保存玩家的經緯度。
 
 create schema if not exists jiadong_private;
 
@@ -132,9 +132,49 @@ $$;
 revoke all on function public.jiadong_claim_notion_sync(uuid, integer) from public, anon, authenticated;
 grant execute on function public.jiadong_claim_notion_sync(uuid, integer) to service_role;
 
+-- v0.7.0 取消定位：只要上傳照片就算完成景點任務，照片可以事後再傳。
+-- 距離與定位誤差改為可空白；舊的 submit_jiadong_checkin 保留給還沒更新的頁面，新版改用 submit_jiadong_photo。
+alter table public.jiadong_checkins
+  alter column distance_m drop not null,
+  alter column accuracy_m drop not null;
+
+create or replace function jiadong_private.submit_photo(spot integer, photo text)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  account_id uuid := auth.uid();
+begin
+  if account_id is null then raise exception 'Sign in required' using errcode = '42501'; end if;
+  if spot is null or spot not between 0 and 6 then raise exception 'Unknown landmark'; end if;
+  if photo is null or split_part(photo, '/', 1) <> account_id::text or not exists (
+    select 1 from storage.objects where bucket_id = 'jiadong-checkins' and name = photo
+  ) then
+    raise exception 'Photo required';
+  end if;
+  insert into public.jiadong_checkins as checkins (player_id, landmark, photo_path, distance_m, accuracy_m)
+  values (account_id, spot, photo, null, null)
+  on conflict (player_id, landmark) do update
+  set photo_path = excluded.photo_path,
+      distance_m = null,
+      accuracy_m = null,
+      checked_at = now();
+end;
+$$;
+revoke all on function jiadong_private.submit_photo(integer, text) from public, anon, authenticated;
+grant execute on function jiadong_private.submit_photo(integer, text) to authenticated;
+
+create or replace function public.submit_jiadong_photo(spot integer, photo text)
+returns void
+language sql security invoker set search_path = ''
+as $$ select jiadong_private.submit_photo(spot, photo); $$;
+revoke all on function public.submit_jiadong_photo(integer, text) from public, anon;
+grant execute on function public.submit_jiadong_photo(integer, text) to authenticated;
+
 -- 執行結果檢查：四項都應該是 true。
 select
   exists (select 1 from storage.buckets where id = 'jiadong-checkins') as bucket_ready,
-  (select count(*) = 7 from jiadong_private.checkin_spots) as spots_ready,
-  to_regprocedure('public.submit_jiadong_checkin(integer,double precision,double precision,double precision,text)') is not null as function_ready,
+  (select is_nullable = 'YES' from information_schema.columns
+    where table_schema = 'public' and table_name = 'jiadong_checkins' and column_name = 'distance_m') as gps_optional,
+  to_regprocedure('public.submit_jiadong_photo(integer,text)') is not null as function_ready,
   to_regprocedure('public.jiadong_claim_notion_sync(uuid,integer)') is not null as notion_sync_ready;

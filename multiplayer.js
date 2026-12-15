@@ -344,20 +344,20 @@ hooks.submitResult = async (game,value,account,status) => {
   }
 };
 
-// 現場打卡照片：存在私人 Storage 的「玩家 ID/」資料夾，位置由資料庫函式再驗證一次。
+// 景點打卡照片：存在私人 Storage 的「玩家 ID/」資料夾，不檢查定位。
 const checkinBucket = 'jiadong-checkins';
 
-hooks.uploadCheckin = async (spot, blob, location) => {
+hooks.uploadCheckin = async (spot, blob) => {
   if(!client) return {ok:false,reason:'offline'};
   if(!user) return {ok:false,reason:'login'};
   const path = user.id+'/'+spot+'-'+Date.now()+'.jpg';
   try{
     const upload = await client.storage.from(checkinBucket).upload(path,blob,{contentType:'image/jpeg',upsert:false});
     if(upload.error) return {ok:false,reason:'server'};
-    const result = await client.rpc('submit_jiadong_checkin',{spot,lat:location.lat,lng:location.lng,accuracy:location.accuracy,photo:path});
+    const result = await client.rpc('submit_jiadong_photo',{spot,photo:path});
     if(result.error){
       await client.storage.from(checkinBucket).remove([path]).catch(() => {});
-      return {ok:false,reason:/too far/i.test(result.error.message) ? 'far' : 'server'};
+      return {ok:false,reason:'server'};
     }
     syncNotion({landmark:spot});
     return {ok:true,path};

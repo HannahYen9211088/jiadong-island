@@ -19,7 +19,7 @@ const feedback = byId('puzzle-feedback');
 const clue = byId('memory-clue');
 const pieces = new Set();
 const placed = new Set();
-// 已答對線索、但還沒完成現場打卡的景點。
+// 已答對線索、但還沒上傳照片的景點。
 const solved = new Set();
 let selectedPiece;
 let illustration;
@@ -50,7 +50,7 @@ function updateJournalButton(){
 }
 updateJournalButton();
 
-// 線索答對、現場打卡都完成，才收下這個景點的拼圖片。
+// 線索答對、上傳景點照片都完成，才收下這個景點的拼圖片。
 hooks.clue = (place, host) => {
   const index = landmarks.indexOf(place);
   const entry = clues[index];
@@ -71,7 +71,7 @@ hooks.clue = (place, host) => {
     showSteps();
     if(pieces.has(index) || !solved.has(index)) return;
     if(!hooks.checkinDone(index)){
-      result.textContent = '答對了！再到現場拍照打卡，就能拿到「'+place.name+'」的拼圖片。';
+      result.textContent = '答對了！再上傳一張這裡的照片，就能拿到「'+place.name+'」的拼圖片。';
       return;
     }
     pieces.add(index);
@@ -115,6 +115,16 @@ hooks.clue = (place, host) => {
     };
     options.append(option);
   });
+};
+
+// 從相簿或登入後補上的照片：線索已答對就直接收下拼圖片。
+hooks.photoAdded = index => {
+  if(!solved.has(index) || pieces.has(index)) return;
+  pieces.add(index);
+  savePuzzle();
+  updateJournalButton();
+  if(journal.open && illustration) renderPuzzle();
+  feedback.textContent = '找到「'+landmarks[index].name+'」的拼圖片！';
 };
 
 function paintPiece(button, index){

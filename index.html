@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
-<link rel="stylesheet" href="style.css?v=photo-checkin">
+<link rel="stylesheet" href="style.css?v=photo-upload">
 <body>
 <section class="world" aria-label="茄苳島地圖">
   <div class="map" id="map"><canvas id="world" width="1350" height="1080" aria-label="茄苳島步行地圖"></canvas></div>
@@ -109,18 +109,17 @@
     <div id="place-clue"><section class="memory-clue" id="memory-clue">
   <ol class="task-steps" aria-label="拼圖片任務">
     <li id="step-clue">解開線索</li>
-    <li id="step-checkin">現場拍照打卡</li>
+    <li id="step-checkin">上傳景點照片</li>
   </ol>
   <h3 id="clue-title">景點線索</h3>
   <p id="clue-question"></p>
   <div id="clue-options" class="clue-options" role="group" aria-labelledby="clue-question"></div>
   <div class="checkin" id="checkin" hidden>
-    <h3>現場拍照打卡</h3>
+    <h3>景點照片打卡</h3>
     <p id="checkin-text"></p>
     <img id="checkin-photo" class="checkin-photo" alt="" hidden>
     <div class="checkin-actions">
-      <button class="btn ghost" type="button" id="checkin-locate">📍 確認我在現場</button>
-      <label class="btn" id="checkin-shoot" tabindex="0" hidden>📷 拍下這裡<input class="visually-hidden" type="file" id="checkin-file" accept="image/*" capture="environment" tabindex="-1"></label>
+      <label class="btn" id="checkin-shoot" tabindex="0">📷 上傳這裡的照片<input class="visually-hidden" type="file" id="checkin-file" accept="image/*" tabindex="-1"></label>
     </div>
     <p class="fine">打卡照片會連同你的遊戲暱稱，提供給茄苳社區活動彙整。</p>
     <p id="checkin-status" role="status"></p>
@@ -185,11 +184,14 @@
     <h2 id="journal-title">我的旅遊拼圖</h2>
     <details id="field-story">
       <summary>茄苳尋跡・一份來自地方的歡迎禮</summary>
-      <p>小旅人，歡迎來到茄苳。慶典前夕，一陣大風吹散了居民為你準備的迎賓圖。從活動中心出發，讀讀七個地方的故事，解開線索，再走到現場拍照打卡，把圖一片片找回來。</p>
+      <p>小旅人，歡迎來到茄苳。慶典前夕，一陣大風吹散了居民為你準備的迎賓圖。從活動中心出發，讀讀七個地方的故事，解開線索，再上傳一張每個地方的照片，把圖一片片找回來。</p>
     </details>
     <details id="checkin-gallery" open>
-      <summary>現場打卡相簿</summary>
+      <summary>景點照片相簿</summary>
+      <p class="fine">還沒上傳的景點，按 📷 就能補上照片。</p>
       <div id="checkin-album" class="checkin-album" role="list" aria-label="七個景點的打卡照片"></div>
+      <input class="visually-hidden" type="file" id="album-file" accept="image/*" tabindex="-1" aria-hidden="true">
+      <p id="album-status" class="fine" role="status"></p>
     </details>
     <details id="grape-story">
       <summary>地方故事・茄苳社區巨峰葡萄園</summary>
@@ -230,11 +232,11 @@
 </dialog>
 <audio id="island-music" src="audio/island-breeze.wav" loop preload="none"></audio>
 <script src="landmarks.js?v=cannon-cost"></script>
-<script src="island.js?v=login-notion"></script>
+<script src="island.js?v=photo-upload"></script>
 <script src="orchard.js?v=sound-on"></script>
-<script src="puzzle.js?v=photo-checkin"></script>
-<script src="checkin.js?v=photo-checkin"></script>
+<script src="puzzle.js?v=photo-upload"></script>
+<script src="checkin.js?v=photo-upload"></script>
 <script src="shop-sort.js?v=cannon-cost"></script>
-<script src="multiplayer.js?v=login-notion"></script>
+<script src="multiplayer.js?v=photo-upload"></script>
 </body>
 </html>

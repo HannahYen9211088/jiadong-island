@@ -492,5 +492,7 @@ dialog.network-dialog{width:min(480px,calc(100vw - 22px));max-height:calc(100dvh
 .album-photo{display:grid;place-items:center;aspect-ratio:1;border:1.5px dashed #ab895d;border-radius:12px;background:#fff8e6;font-size:22px;overflow:hidden}
 .album-card.done .album-photo{border-style:solid;border-color:#624532}
 .album-card.done{color:var(--ink)}
+.album-card button.album-photo{width:100%;padding:0;color:inherit;font:inherit;font-size:22px;cursor:pointer}
+.album-card button.album-photo:hover,.album-card button.album-photo:focus-visible{border-style:solid;background:#fdeec9}
 .album-photo img{width:100%;height:100%;object-fit:cover}
 .album-card figcaption{margin-top:3px;line-height:1.25}
