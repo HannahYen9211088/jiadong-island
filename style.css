@@ -453,7 +453,12 @@ body{background:#91cddd}
 
 .account-trigger,.online-card{pointer-events:auto}
 .account-trigger{min-height:32px;padding:4px 12px;font-size:13px}
-#account-setup-open{margin-top:8px}
+/* 3D 多人版入口 */
+.setup-entry-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.btn.launch-3d{background:#d8eed1;border-color:#497652;box-shadow:0 3px 0 #82a77e;text-decoration:none;padding-inline:10px}
+@media(hover:hover){.btn.launch-3d:hover{background:#c6e5bc}}
+.hud-right .launch-3d{pointer-events:auto;min-height:36px;font-size:13px}
+body:has(#setup:not([hidden])) .hud-right .launch-3d{visibility:hidden}
 .online-card{display:flex;align-items:center}
 dialog.network-dialog{width:min(480px,calc(100vw - 22px));max-height:calc(100dvh - 22px);margin:auto;overflow:auto;border-radius:24px}
 .network-dialog .dialogue-box{padding:18px;border-radius:24px}

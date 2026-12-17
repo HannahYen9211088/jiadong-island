@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
-<link rel="stylesheet" href="style.css?v=photo-wall">
+<link rel="stylesheet" href="style.css?v=3d-entry">
 <body>
 <section class="world" aria-label="茄苳島地圖">
   <div class="map" id="map"><canvas id="world" width="1350" height="1080" aria-label="茄苳島步行地圖"></canvas></div>
@@ -24,7 +24,7 @@
       <small class="carbide-note" id="carbide-note"></small>
     </section>
   </div>
-  <div class="hud-right"><button class="btn ghost account-trigger" id="account-open" type="button">登入帳號</button><button type="button" class="hud-card online-card" id="online-card" data-registration-key="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFoZHRtZmRva2JxY25zZXBmZWR6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MDUwMDAsImV4cCI6MjExMjM4MTAwMH0.u4NPs-M5jO6r3RJak_jsbr9LNbiexBBSAjS4CuEhSA0" data-url="https://qhdtmfdokbqcnsepfedz.supabase.co" data-key="sb_publishable_InAyEhupyDUMqv5c5euKNQ_nzdLj7Ae"><span class="online-dot" aria-hidden="true"></span><span>目前在線 <strong id="online-count">—</strong></span></button><div class="hud-card transport-key" aria-label="交通圖例"><span>木橋</span><span>滑索</span></div><p class="hud-card help">拖曳旋轉・滾輪縮放<br>點島嶼前往・方向鍵在島上散步</p></div>
+  <div class="hud-right"><button class="btn ghost account-trigger" id="account-open" type="button">登入帳號</button><button type="button" class="hud-card online-card" id="online-card" data-registration-key="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFoZHRtZmRva2JxY25zZXBmZWR6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MDUwMDAsImV4cCI6MjExMjM4MTAwMH0.u4NPs-M5jO6r3RJak_jsbr9LNbiexBBSAjS4CuEhSA0" data-url="https://qhdtmfdokbqcnsepfedz.supabase.co" data-key="sb_publishable_InAyEhupyDUMqv5c5euKNQ_nzdLj7Ae"><span class="online-dot" aria-hidden="true"></span><span>目前在線 <strong id="online-count">—</strong></span></button><a class="btn launch-3d" href="./3d/">進入 3D 多人版 <span aria-hidden="true">→</span></a><div class="hud-card transport-key" aria-label="交通圖例"><span>木橋</span><span>滑索</span></div><p class="hud-card help">拖曳旋轉・滾輪縮放<br>點島嶼前往・方向鍵在島上散步</p></div>
 </header>
 
 <nav class="dock" aria-label="景點與視角">
@@ -50,7 +50,10 @@
 <div class="setup-wrap" id="setup">
   <section class="card" aria-labelledby="setup-title">
     <h2 id="setup-title">捏出你的角色</h2><p class="tagline">慶典前夕，一場大風吹散了畫著茄苳島的迎賓圖。取個綽號，從活動中心出發，找回七片地方記憶。</p>
-    <button class="btn wide" id="account-setup-open" type="button">登入或註冊</button>
+    <div class="setup-entry-actions">
+      <button class="btn wide" id="account-setup-open" type="button">登入或註冊</button>
+      <a class="btn launch-3d" href="./3d/">進入 3D 多人版 <span aria-hidden="true">→</span></a>
+    </div>
     <div class="preview"><canvas id="portrait" width="260" height="260" aria-label="角色即時預覽"></canvas></div>
     <form id="character">
       <div class="form-row"><label class="field" style="flex:2">綽號<input id="nickname" maxlength="16" placeholder="最多 16 字" required></label><label class="field">角色<select id="body"><option>男生</option><option>女生</option></select></label></div>
