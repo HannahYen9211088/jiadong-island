@@ -139,6 +139,7 @@ const cannonScene = byId('cannon-scene');
 const cannonMessage = byId('cannon-message');
 const ignite = byId('cannon-ignite');
 const leave = cannonDialog.querySelector('form button');
+const fireworks = createCannonFireworks(byId('cannon-fireworks'), cannonScene);
 const soundButton = byId('game-sound');
 const music = byId('island-music');
 music.volume = .28;
@@ -154,6 +155,7 @@ function updateSound(){
 }
 
 function syncMusic(){
+  if(!state.sound || document.hidden) fireworks.stopSound();
   if(state.sound && !document.hidden){
     if(music.paused) music.play().catch(() => {});
   }else if(!music.paused){
@@ -179,7 +181,7 @@ updateSound();
 
 function openCannonIsland(){
   const ready = cannonReady();
-  cannonScene.classList.remove('igniting', 'fired');
+  cannonScene.classList.remove('igniting');
   cannonMessage.textContent = ready ? '現有 ' + state.carbide + ' 個電土，每次點火用 10 個。' : '集滿 10 個電土才能點火。';
   ignite.disabled = !ready;
   cannonDialog.showModal();
@@ -443,9 +445,10 @@ hooks.launchCannon = byId('cannon').onclick = () => {
 cannonDialog.addEventListener('cancel', event => {
   if(firing) event.preventDefault();
 });
+cannonDialog.addEventListener('close', () => fireworks.stop());
 
 ignite.onclick = () => {
-  if(!cannonDialog.open || firing) return;
+  if(!cannonDialog.open || firing || ignite.disabled) return;
   state = loadState() ?? state;
   if(!cannonReady()){
     ignite.disabled = true;
@@ -464,13 +467,13 @@ ignite.onclick = () => {
   cannonMessage.textContent = '點火中…';
   boom();
   setTimeout(() => {
-    cannonScene.classList.replace('igniting', 'fired');
-    cannonMessage.textContent = 'Boom！這是你放的第 ' + state.fired + ' 炮，剩下 ' + state.carbide + ' 個電土。';
-    ignite.disabled = !cannonReady();
+    cannonScene.classList.remove('igniting');
+    cannonMessage.textContent = '第 ' + state.fired + ' 炮發射成功！剩下 ' + state.carbide + ' 個電土。';
     byId('status').textContent = '竹筒炮島・發射成功！附近島民都在歡呼！';
-    hooks.onCannonFired?.();
     firing = false;
     leave.disabled = false;
+    fireworks.play(soundContext(), () => { ignite.disabled = !cannonReady(); });
+    hooks.onCannonFired?.();
   }, IGNITION_MS);
 };
 

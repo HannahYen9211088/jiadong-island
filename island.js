@@ -806,7 +806,8 @@ function frame(now){
   if(active()){updateMovement(now,dt);hooks.step(dt,now);}
   hooks.onlineFrame(now);
   village.follow();
-  drawWorld(now);
+  // 煙火全螢幕播放時保留連線同步，省下背景 3D 地圖的繪製成本。
+  if(byId('cannon-fireworks').hidden) drawWorld(now);
   requestAnimationFrame(frame);
 }
 
