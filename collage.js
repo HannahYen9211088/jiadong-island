@@ -22,6 +22,12 @@ const frames = [
 ];
 const images = new Map();
 const thumbUrls = new Map();
+const historyPanel = byId('collage-history');
+const historyTray = byId('history-photos');
+const historyStatus = byId('history-status');
+let earlier = [];
+let editorVersion = 0;
+const requests = [0,0,0,0];
 let template;
 let templateReady;
 let slots = [null, null, null, null];
@@ -29,6 +35,14 @@ let selected = 0;
 let drag;
 let restoredFor;
 let wallLoaded = false;
+
+// 即使登出後又登入同一帳號，也要重新讀取該帳號的排版和照片。
+const accountChanged = hooks.accountChanged;
+hooks.accountChanged = () => {
+  editorVersion++;
+  restoredFor = undefined;
+  accountChanged();
+};
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const spotName = spot => places[spot]?.name ?? '景點';
@@ -81,21 +95,24 @@ function loadTemplate(){
   return templateReady;
 }
 
-async function loadSpot(spot){
-  if(images.has(spot)) return images.get(spot);
-  const blob = await hooks.checkinPhoto(spot).catch(() => null);
+async function loadSpot(spot,path){
+  const version = editorVersion;
+  if(images.has(path)) return images.get(path);
+  const blob = await hooks.checkinPhoto(spot,path).catch(() => null);
   if(!blob) return null;
   let image;
   try { image = await createImageBitmap(blob); }
   catch {
     image = new Image();
     await new Promise((resolve, reject) => {
-      image.onload = resolve;
-      image.onerror = reject;
-      image.src = URL.createObjectURL(blob);
+      const url = URL.createObjectURL(blob);
+      image.onload = () => { URL.revokeObjectURL(url); resolve(); };
+      image.onerror = () => { URL.revokeObjectURL(url); reject(); };
+      image.src = url;
     });
   }
-  images.set(spot, image);
+  if(version!==editorVersion){ image.close?.(); return null; }
+  images.set(path,image);
   return image;
 }
 
@@ -113,7 +130,7 @@ function draw(target, editing){
   g.fillRect(0, 0, target.width, target.height);
   frames.forEach((frame, index) => {
     const slot = slots[index];
-    const image = slot && images.get(slot.spot);
+    const image = slot && images.get(slot.path);
     if(!image) return;
     const at = placement(slot, frame, image);
     g.save();
@@ -126,7 +143,7 @@ function draw(target, editing){
   if(template) g.drawImage(template, 0, 0);
   if(!editing) return;
   frames.forEach((frame, index) => {
-    if(slots[index] && images.get(slots[index].spot)) return;
+    if(slots[index] && images.get(slots[index].path)) return;
     g.fillStyle = '#b9a47f';
     g.font = '30px Huninn, sans-serif';
     g.textAlign = 'center';
@@ -150,36 +167,39 @@ function cleanSlots(list){
   return [0, 1, 2, 3].map(index => {
     const slot = list?.[index];
     if(!slot || !Number.isInteger(slot.spot) || slot.spot < 0 || slot.spot > 6) return null;
-    return {spot:slot.spot, zoom:number(slot.zoom, 1, 3, 1), px:number(slot.px, 0, 1, .5), py:number(slot.py, 0, 1, .5)};
+    // 舊排版只記景點，第一次開啟時對應到該景點目前的照片。
+    const path = slot.path ?? hooks.checkinPhotos().find(p=>p.index===slot.spot)?.path;
+    if(typeof path!=='string' || !path.startsWith(hooks.accountId()+'/')) return null;
+    return {spot:slot.spot, path, zoom:number(slot.zoom, 1, 3, 1), px:number(slot.px, 0, 1, .5), py:number(slot.py, 0, 1, .5)};
   });
 }
 
 function saveDraft(){
-  try { localStorage.setItem(draftKey, JSON.stringify({account:hooks.accountId(), slots, shared:share.checked})); } catch {}
+  try { localStorage.setItem(draftKey+':'+hooks.accountId(), JSON.stringify({account:hooks.accountId(), slots, shared:share.checked})); } catch {}
 }
 
-async function restore(){
+async function restore(version){
   const account = hooks.accountId();
   if(restoredFor === account) return;
-  restoredFor = account;
   slots = [null, null, null, null];
   share.checked = false;
   savedSignature = undefined;
   // 記下雲端上次儲存的內容，列印或下載時排版有改過才自動再存一次。
   const saved = account ? await hooks.loadCollage().catch(() => null) : null;
+  if(version!==editorVersion || hooks.accountId()!==account) return;
+  restoredFor = account;
   if(saved){
     slots = cleanSlots(saved.layout?.slots);
     share.checked = !!saved.shared;
-    savedSignature = workSignature();
+    if(saved.layout?.v===2) savedSignature = workSignature();
   }
   let draft;
-  try { draft = JSON.parse(localStorage.getItem(draftKey)); } catch {}
+  try { draft = JSON.parse(localStorage.getItem(draftKey+':'+account) ?? localStorage.getItem(draftKey)); } catch {}
   if(draft && draft.account === account){
     slots = cleanSlots(draft.slots);
     share.checked = !!draft.shared;
   }
-  const owned = new Set(hooks.checkinPhotos().map(photo => photo.index));
-  slots = slots.map(slot => slot && owned.has(slot.spot) ? slot : null);
+  saveDraft();
 }
 
 function renderSlots(){
@@ -193,26 +213,28 @@ function renderSlots(){
   byId('collage-clear').disabled = !slot;
 }
 
-function renderTray(){
-  const photos = hooks.checkinPhotos();
-  tray.replaceChildren();
+function renderTray(host,photos){
+  host.replaceChildren();
+  if(host===historyTray && !photos.length) return;
   if(!photos.length){
     const empty = document.createElement('p');
     empty.className = 'fine';
     empty.textContent = '還沒有景點照片。先到景點上傳照片，再回來排版。';
-    tray.append(empty);
+    host.append(empty);
     return;
   }
-  const used = new Set(slots.filter(Boolean).map(slot => slot.spot));
+  const used = new Set(slots.filter(Boolean).map(slot => slot.path));
   for(const photo of photos){
+    const when = host===historyTray ? new Date(photo.at).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}) : '';
+    const label = photo.name+(when ? ' '+when : '');
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'collage-photo' + (used.has(photo.index) ? ' used' : '');
-    button.setAttribute('aria-label', '把「'+photo.name+'」的照片放進第 '+(selected + 1)+' 格');
+    button.className = 'collage-photo' + (used.has(photo.path) ? ' used' : '');
+    button.setAttribute('aria-label', '把「'+label+'」的照片放進第 '+(selected + 1)+' 格');
     const frame = document.createElement('span');
     frame.className = 'thumb';
     const caption = document.createElement('span');
-    caption.textContent = photo.name + (used.has(photo.index) ? ' ✓' : '');
+    caption.textContent = label + (used.has(photo.path) ? ' ✓' : '');
     if(photo.thumb){
       const image = document.createElement('img');
       Object.assign(image, {src:photo.thumb, alt:''});
@@ -223,19 +245,32 @@ function renderTray(){
       if(photo.path) void thumbUrls.get(photo.path).then(url => {
         if(!url) return;
         const image = document.createElement('img');
-        Object.assign(image, {src:url, alt:''});
+        Object.assign(image, {src:url, alt:'', loading:'lazy'});
         frame.replaceChildren(image);
       }).catch(() => {});
     }
     button.append(frame, caption);
-    button.onclick = () => { void placePhoto(photo.index); };
-    tray.append(button);
+    button.onclick = () => { void placePhoto(photo.index,photo.path); };
+    host.append(button);
   }
 }
 
+historyPanel.ontoggle = async () => {
+  if(!historyPanel.open) return;
+  const version = editorVersion;
+  historyStatus.textContent = '正在載入歷次照片…';
+  const result = await hooks.checkinHistory().catch(()=>null);
+  if(version!==editorVersion || !dialog.open) return;
+  earlier = result?.photos ?? [];
+  historyStatus.textContent = !result || result.offline ? '雲端歷次照片暫時無法載入，請連線後重新展開。'
+    : earlier.length ? '點選舊照放入相框，不會更換目前的打卡照片。' : '更換過的照片會出現在這裡。';
+  renderTray(historyTray,earlier);
+};
+
 function refresh(){
   renderSlots();
-  renderTray();
+  renderTray(tray,hooks.checkinPhotos());
+  if(historyPanel.open) renderTray(historyTray,earlier);
   redraw();
 }
 
@@ -244,15 +279,17 @@ function select(index){
   refresh();
 }
 
-async function placePhoto(spot){
+async function placePhoto(spot,path){
   const target = selected;
+  const version = editorVersion, request = ++requests[target];
   status.textContent = '正在放入「'+spotName(spot)+'」的照片…';
-  const image = await loadSpot(spot).catch(() => null);
+  const image = await loadSpot(spot,path).catch(() => null);
+  if(version!==editorVersion || request!==requests[target] || !dialog.open) return;
   if(!image){
     status.textContent = '這張照片暫時拿不到，請確認網路後再試。';
     return;
   }
-  slots[target] = {spot, zoom:1, px:.5, py:.5};
+  slots[target] = {spot, path, zoom:1, px:.5, py:.5};
   const next = slots.findIndex(slot => !slot);
   if(next >= 0) selected = next;
   status.textContent = '已放進第 '+(target + 1)+' 格。拖曳照片可以調整位置。';
@@ -271,7 +308,7 @@ function frameAt(point){
 
 function pan(index, dx, dy){
   const slot = slots[index];
-  const image = slot && images.get(slot.spot);
+  const image = slot && images.get(slot.path);
   if(!image) return;
   const frame = frames[index];
   const at = placement(slot, frame, image);
@@ -292,7 +329,7 @@ canvas.addEventListener('pointerdown', event => {
   const index = frameAt(point);
   if(index < 0) return;
   if(index !== selected) select(index);
-  if(!slots[index] || !images.get(slots[index].spot)) return;
+  if(!slots[index] || !images.get(slots[index].path)) return;
   drag = {id:event.pointerId, index, x:point.x, y:point.y};
   try { canvas.setPointerCapture(event.pointerId); } catch {}
   canvas.classList.add('dragging');
@@ -343,6 +380,7 @@ zoom.oninput = () => setZoom(selected, Number(zoom.value));
 zoom.onchange = saveDraft;
 share.onchange = saveDraft;
 byId('collage-clear').onclick = () => {
+  requests[selected]++;
   slots[selected] = null;
   status.textContent = '已清空第 '+(selected + 1)+' 格。';
   saveDraft();
@@ -359,7 +397,7 @@ function exportBlob(){
   });
 }
 
-const hasPhoto = () => slots.some(slot => slot && images.get(slot.spot));
+const hasPhoto = () => slots.some(Boolean) && slots.every(slot => !slot || images.has(slot.path));
 const workSignature = () => JSON.stringify({slots, shared:share.checked});
 let savedSignature;
 let saving;
@@ -378,7 +416,8 @@ function saveWork(auto){
   saving = (async () => {
     try{
       const spots = [...new Set(slots.filter(Boolean).map(slot => slot.spot))];
-      const result = await hooks.saveCollage({blob:await exportBlob(), spots, layout:{v:1, slots}, shared});
+      const layout = {v:2,slots:JSON.parse(signature).slots};
+      const result = await hooks.saveCollage({blob:await exportBlob(), spots, layout, shared});
       if(!result.ok){
         status.textContent = result.reason === 'login' ? '請先登入，才能儲存作品。' : '作品暫時無法儲存，請確認網路後再試。';
         return false;
@@ -665,17 +704,35 @@ async function openCollage(){
     const other = byId(id);
     if(other.open) other.close();
   }
+  const version = ++editorVersion;
+  for(const image of images.values()) image.close?.();
   images.clear();
+  thumbUrls.clear();
+  earlier = [];
+  historyPanel.open = false;
+  historyTray.replaceChildren();
+  tray.replaceChildren();
+  selected = 0;
+  canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+  byId('collage-editor').inert = true;
   wallLoaded = false;
   showTab('edit');
   dialog.showModal();
   status.textContent = '正在準備版型…';
-  try { await loadTemplate(); }
+  try { await Promise.all([loadTemplate(),hooks.checkinsReady()]); }
   catch { status.textContent = '版型載入失敗，請重新整理再試。'; return; }
-  await restore();
+  if(version!==editorVersion || !dialog.open) return;
+  await restore(version);
+  if(version!==editorVersion || !dialog.open) return;
   refresh();
-  await Promise.all(slots.filter(Boolean).map(slot => loadSpot(slot.spot).catch(() => null)));
+  await Promise.all(slots.filter(Boolean).map(slot => loadSpot(slot.spot,slot.path).catch(() => null)));
+  if(version!==editorVersion || !dialog.open) return;
+  byId('collage-editor').inert = false;
   refresh();
+  if(slots.some(Boolean) && !hasPhoto()){
+    status.textContent = '部分照片無法載入，請重新選照或清空該格。';
+    return;
+  }
   status.textContent = hooks.accountId()
     ? '點一格相框，再從「我的景點照片」選一張放進去。'
     : '登入後才能儲存與分享作品，現在仍可以排版和列印。';

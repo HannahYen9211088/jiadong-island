@@ -227,6 +227,7 @@ byId('journal-open').addEventListener('click', () => { void syncShare(); });
 const accountChanged = hooks.accountChanged;
 hooks.accountChanged = () => {
   accountChanged();
+  updateBanner();
   void syncShare();
   if(wallDialog.open) void load(true);
 };

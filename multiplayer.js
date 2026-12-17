@@ -463,23 +463,44 @@ hooks.submitResult = async (game,value,account,status) => {
 // 景點打卡照片：存在私人 Storage 的「玩家 ID/」資料夾，不檢查定位。
 const checkinBucket = 'jiadong-checkins';
 
-hooks.uploadCheckin = async (spot, blob) => {
+hooks.uploadCheckin = async (spot, blob, path) => {
   if(!client) return {ok:false,reason:'offline'};
-  if(!user) return {ok:false,reason:'login'};
-  const path = user.id+'/'+spot+'-'+Date.now()+'.jpg';
+  const owner = user?.id;
+  if(!owner || !path.startsWith(owner+'/'+spot+'-')) return {ok:false,reason:'login'};
   try{
     const upload = await client.storage.from(checkinBucket).upload(path,blob,{contentType:'image/jpeg',upsert:false});
-    if(upload.error) return {ok:false,reason:'server'};
-    const result = await client.rpc('submit_jiadong_photo',{spot,photo:path});
-    if(result.error){
-      await client.storage.from(checkinBucket).remove([path]).catch(() => {});
+    // 斷線重試時，原檔可能已經送達，沿用同一路徑補登打卡。
+    if(upload.error && Number(upload.error.statusCode)!==409 && upload.error.error!=='Duplicate'){
       return {ok:false,reason:'server'};
     }
+    if(user?.id!==owner) return {ok:false,reason:'login'};
+    const result = await client.rpc('submit_jiadong_photo',{spot,photo:path});
+    if(result.error || user?.id!==owner) return {ok:false,reason:'server'};
     syncNotion({landmark:spot});
     return {ok:true,path};
   }catch{
     return {ok:false,reason:'offline'};
   }
+};
+
+// 打卡表只記目前的照片。舊照仍在本人私人資料夾，排除拼貼成品與其他檔案。
+hooks.listCheckinHistory = async () => {
+  const owner = user?.id;
+  if(!client || !owner) return [];
+  const rows = [];
+  const limit = 100;
+  for(let offset=0; user?.id===owner; offset+=limit){
+    const {data,error} = await client.storage.from(checkinBucket).list(owner,{
+      limit,offset,sortBy:{column:'name',order:'asc'}
+    });
+    if(error) throw error;
+    for(const {name} of data){
+      const match = /^([0-6])-(\d{13})(?:-[a-z0-9-]+)?\.jpg$/i.exec(name);
+      if(match) rows.push({index:Number(match[1]), at:Number(match[2]), path:owner+'/'+name});
+    }
+    if(data.length<limit) break;
+  }
+  return user?.id===owner ? rows : [];
 };
 
 hooks.loadCheckins = async () => {

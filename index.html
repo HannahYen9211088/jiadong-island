@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
-<link rel="stylesheet" href="style.css?v=fireworks1">
+<link rel="stylesheet" href="style.css?v=photos2">
 <body>
 <section class="world" aria-label="茄苳島地圖">
   <div class="map" id="map"><canvas id="village" aria-hidden="true"></canvas><canvas id="world" width="1350" height="1080" aria-label="茄苳社區步行地圖"></canvas><button type="button" class="pin" id="resident-chief" hidden>村長 吳家榮</button></div>
@@ -195,9 +195,10 @@
     <p id="checkin-text"></p>
     <img id="checkin-photo" class="checkin-photo" alt="" hidden>
     <div class="checkin-actions">
-      <label class="btn" id="checkin-shoot" tabindex="0">📷 上傳這裡的照片<input class="visually-hidden" type="file" id="checkin-file" accept="image/*" tabindex="-1"></label>
+      <label class="btn" id="checkin-shoot" tabindex="0"><span id="checkin-action">📷 上傳這裡的照片</span><input class="visually-hidden" type="file" id="checkin-file" accept="image/*" tabindex="-1"></label>
+      <button class="btn ghost" type="button" id="checkin-retry" hidden>重試上傳</button>
     </div>
-    <p class="fine">打卡照片會連同你的遊戲暱稱，提供給茄苳社區活動彙整。</p>
+    <p class="fine">打卡照片與暱稱會提供給社區彙整。換照後，舊照仍可用於拼貼。若已開啟照片牆分享，牆上會改顯示新照。</p>
     <p id="checkin-status" role="status"></p>
   </div>
   <p id="clue-result" role="status"></p>
@@ -264,10 +265,11 @@
     </details>
     <details id="checkin-gallery" open>
       <summary>景點照片相簿</summary>
-      <p class="fine">還沒上傳的景點，按 📷 就能補上照片。</p>
+      <p class="fine">點 📷 上傳，點照片就能更換。換照不影響拼圖進度，新舊照片都能用來做明信片。</p>
       <div id="checkin-album" class="checkin-album" role="list" aria-label="七個景點的打卡照片"></div>
       <input class="visually-hidden" type="file" id="album-file" accept="image/*" tabindex="-1" aria-hidden="true">
       <p id="album-status" class="fine" role="status"></p>
+      <button class="btn ghost" type="button" id="album-retry" hidden>重試上傳</button>
       <label class="collage-share"><input type="checkbox" class="wall-share-toggle">把我的景點照片放上「照片牆」</label>
     </details>
     <button class="btn wide" id="collage-open" type="button">🖼️ 拼貼作品：排版・列印・看大家的作品</button>
@@ -327,7 +329,13 @@
             <button type="button" aria-label="第 1 格">1</button><button type="button" aria-label="第 2 格">2</button><button type="button" aria-label="第 3 格">3</button><button type="button" aria-label="第 4 格">4</button>
           </div>
           <h3>我的景點照片</h3>
+          <p class="fine">選好相框，再點照片。可以混搭同一景點不同次的照片。</p>
           <div id="collage-photos" class="collage-photos"></div>
+          <details id="collage-history">
+            <summary>歷次照片</summary>
+            <p class="fine" id="history-status" role="status"></p>
+            <div id="history-photos" class="collage-photos"></div>
+          </details>
           <label class="collage-zoom">放大縮小<input type="range" id="collage-zoom" min="1" max="3" step="0.01" value="1"></label>
           <button type="button" class="btn ghost" id="collage-clear">清空這一格</button>
           <label class="collage-share"><input type="checkbox" id="collage-share">分享到「大家的作品」和照片牆</label>
@@ -444,10 +452,10 @@
 <script src="fireworks.js?v=fireworks2"></script>
 <script src="orchard.js?v=fireworks2"></script>
 <script src="puzzle.js?v=3d-home"></script>
-<script src="checkin.js?v=photo-wall"></script>
+<script src="checkin.js?v=photos2"></script>
 <script src="shop-sort.js?v=cannon-cost"></script>
-<script src="collage.js?v=photo-wall"></script>
-<script src="wall.js?v=photo-wall"></script>
-<script src="multiplayer.js?v=clay-life1"></script>
+<script src="collage.js?v=photos2"></script>
+<script src="wall.js?v=photos2"></script>
+<script src="multiplayer.js?v=photos2"></script>
 </body>
 </html>
