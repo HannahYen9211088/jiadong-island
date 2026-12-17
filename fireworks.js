@@ -2,7 +2,8 @@
 
 // 以秒數計算彈道，低幀率時也能跟上炮聲與齊放的節奏。
 function createCannonFireworks(canvas, scene){
-  const ctx = canvas.getContext('2d');
+  const viewport = canvas.parentElement;
+  let ctx;
   const box = scene.parentElement;
   const tau = Math.PI * 2;
   const gold = '#ffb13b', rose = '#ff437c', mint = '#22efcf';
@@ -22,7 +23,8 @@ function createCannonFireworks(canvas, scene){
   const mouths = [[.29,.28],[.54,.22],[.76,.275]];
   const clamp = v => Math.max(0, Math.min(1,v));
   const glows = new Map();
-  let frame, width, height, scale, sky, villageY;
+  const sky = document.createElement('canvas');
+  let frame, width, height, scale, villageY;
   let soundtrack;
 
   function stopSound(){
@@ -106,20 +108,21 @@ function createCannonFireworks(canvas, scene){
     ctx.drawImage(glows.get(color),x-r,y-r,2*r,2*r);
   }
 
-  function resize(){
-    width = canvas.clientWidth;
-    height = canvas.clientHeight;
+  function resize(w,h){
+    width = w;
+    height = h;
     scale = Math.min(width,height);
     const dpr = Math.min(devicePixelRatio || 1, 2, 1920/Math.max(width,height));
     canvas.width = Math.round(width*dpr);
     canvas.height = Math.round(height*dpr);
+    sky.width = canvas.width;
+    sky.height = canvas.height;
+    ctx = canvas.getContext('2d');
+    const bg = sky.getContext('2d');
+    if(!ctx || !bg) throw Error('無法建立煙火畫布');
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.lineCap = 'round';
     // 遠山與聚落只在開始或轉動螢幕時重畫。
-    sky = document.createElement('canvas');
-    sky.width = canvas.width;
-    sky.height = canvas.height;
-    const bg = sky.getContext('2d');
     bg.scale(dpr,dpr);
     // 在直向手機上把村落抬高，留出下方點火紀錄和按鈕的位置。
     const recordTop = box.querySelector('.cannon-record').getBoundingClientRect().top;
@@ -204,17 +207,22 @@ function createCannonFireworks(canvas, scene){
     }
   }
 
-  function burst(shell,t){
+  function burst(shell,age,gentle){
+    // 柔和模式讓每一朵煙火原地淡入淡出，保留八發的配色和音效節奏。
+    const lifetime = shell.willow ? 1.85 : 1.3;
+    const opacity = gentle ? clamp(age/.3)*clamp((lifetime-age)/.65) : 1;
+    if(opacity<=0) return;
+    const t = gentle ? .44 : age;
     const x = shell.x*width, y = shell.y*height;
     const radius = shell.r*Math.min(width*1.22,height);
     const fall = radius*(shell.willow ? .32 : .25);
     const gravity = fall*t*t;
     const spread = radius*(1-Math.exp(-3.4*t));
-    glow(x,y,radius*1.55,shell.outer,.32*Math.exp(-2*t));
+    glow(x,y,radius*1.55,shell.outer,opacity*.32*Math.exp(-2*t));
     glow(x,y,radius*.48,lemon,1-4*t);
     for(const s of shell.sparks){
       if(t>=s.life) continue;
-      const fade = clamp((s.life-t)*2.45);
+      const fade = opacity*clamp((s.life-t)*2.45);
       const twinkle = .76+.24*Math.cos(s.phase+21*t);
       const px = x+s.dx*spread, py = y+s.dy*spread+gravity;
       const tail = Math.max(0,t-(shell.willow ? .46 : .27)*s.size);
@@ -240,26 +248,33 @@ function createCannonFireworks(canvas, scene){
     box.classList.remove('showing-fireworks');
     canvas.hidden = true;
     canvas.width = canvas.height = 0;
-    sky = null;
+    sky.width = sky.height = 0;
   }
 
-  function play(audio,done){
-    if(!ctx || matchMedia('(prefers-reduced-motion: reduce)').matches){
-      done();
-      return;
+  // 先從已開啟的對話框取得尺寸。點火前畫布仍是 hidden，不能用它量視窗。
+  function prepare(){
+    const w = viewport.clientWidth, h = viewport.clientHeight;
+    if(!w || !h) return false;
+    try{
+      resize(w,h);
+      return true;
+    }catch(error){
+      console.warn('煙火畫面無法開啟',error);
+      stop();
+      return false;
     }
+  }
+
+  function play(audio,mode,done){
+    const gentle = mode==='gentle';
     canvas.hidden = false;
     const shells = score.map(makeShell);
     try { playSound(audio,shells); } catch(error){ console.warn('煙火音效無法播放',error); }
     const start = performance.now();
-    function draw(now){
-      const t = (now-start)/1000;
-      if(t>=duration || !canvas.clientWidth || !canvas.clientHeight){
-        stop();
-        done();
-        return;
-      }
-      if(!sky || width!==canvas.clientWidth || height!==canvas.clientHeight) resize();
+    function render(t){
+      // 手機轉向或網址列伸縮時，暫時量不到尺寸就沿用上一次的有效尺寸。
+      const w = viewport.clientWidth, h = viewport.clientHeight;
+      if(w && h && (w!==width || h!==height)) resize(w,h);
       const rect = scene.getBoundingClientRect();
       const dusk = clamp(t/.46);
       box.classList.toggle('showing-fireworks', t<duration-.24);
@@ -272,12 +287,25 @@ function createCannonFireworks(canvas, scene){
       for(const shell of shells){
         const age = t-shell.start;
         if(age<0) continue;
-        if(age<flight*1.5) launch(shell,age,rect);
-        if(age>=flight && age<flight+1.9) burst(shell,age-flight);
+        if(!gentle && age<flight*1.5) launch(shell,age,rect);
+        if(age>=flight && age<flight+1.9) burst(shell,age-flight,gentle);
       }
-      frame = requestAnimationFrame(draw);
+    }
+    function draw(now){
+      const t = (now-start)/1000;
+      if(t<duration){
+        try{
+          render(t);
+          frame = requestAnimationFrame(draw);
+          return;
+        }catch(error){
+          console.warn('煙火播放中斷',error);
+        }
+      }
+      stop();
+      done();
     }
     draw(start);
   }
-  return {play,stop,stopSound};
+  return {prepare,play,stop,stopSound};
 }

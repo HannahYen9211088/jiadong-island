@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
-<link rel="stylesheet" href="style.css?v=journal1">
+<link rel="stylesheet" href="style.css?v=mobile-fireworks1">
 <body>
 <section class="world" aria-label="茄苳島地圖">
   <div class="map" id="map"><canvas id="village" aria-hidden="true"></canvas><canvas id="world" width="1350" height="1080" aria-label="茄苳社區步行地圖"></canvas><button type="button" class="pin" id="resident-chief" hidden>村長 吳家榮</button></div>
@@ -303,13 +303,19 @@
   </div>
 </dialog>
 <dialog id="cannon-island" class="cannon-island" aria-labelledby="cannon-title">
+  <canvas id="cannon-fireworks" aria-hidden="true" hidden></canvas>
   <div class="dialogue-box">
-    <h2 id="cannon-title">竹筒炮島</h2>
+    <div class="cannon-heading">
+      <h2 id="cannon-title">竹筒炮島</h2>
+      <select id="fireworks-mode" aria-label="煙火效果">
+        <option value="full">完整煙火</option>
+        <option value="gentle">柔和煙火</option>
+      </select>
+    </div>
     <figure class="cannon-scene" id="cannon-scene">
       <img src="img/cannon-island.jpg" width="1199" height="1312" alt="花棚下，三支紅頂的竹筒炮斜靠在架上。">
       <span class="cannon-spark" aria-hidden="true">✦</span>
     </figure>
-    <canvas id="cannon-fireworks" aria-hidden="true" hidden></canvas>
     <p class="cannon-record"><span>累計點火</span> <strong id="cannon-fired-count">0</strong> 次</p>
     <p id="cannon-message" role="status"></p>
     <div class="dialogue-actions">
@@ -456,8 +462,8 @@
 <script src="residents.js?v=clay-life1"></script>
 <script src="village.js?v=clay-life1"></script>
 <script src="island.js?v=fireworks1"></script>
-<script src="fireworks.js?v=fireworks2"></script>
-<script src="orchard.js?v=fireworks2"></script>
+<script src="fireworks.js?v=mobile-fireworks1"></script>
+<script src="orchard.js?v=mobile-fireworks1"></script>
 <script src="puzzle.js?v=journal1"></script>
 <script src="checkin.js?v=photos2"></script>
 <script src="shop-sort.js?v=cannon-cost"></script>

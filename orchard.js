@@ -140,6 +140,11 @@ const cannonMessage = byId('cannon-message');
 const ignite = byId('cannon-ignite');
 const leave = cannonDialog.querySelector('form button');
 const fireworks = createCannonFireworks(byId('cannon-fireworks'), cannonScene);
+const fireworksMode = byId('fireworks-mode');
+const modeKey = 'jiadong-fireworks-mode-v1';
+fireworksMode.onchange = () => {
+  try { localStorage.setItem(modeKey,fireworksMode.value); } catch {}
+};
 const soundButton = byId('game-sound');
 const music = byId('island-music');
 music.volume = .28;
@@ -181,6 +186,11 @@ updateSound();
 
 function openCannonIsland(){
   const ready = cannonReady();
+  let mode;
+  try { mode = localStorage.getItem(modeKey); } catch {}
+  fireworksMode.value = mode==='full' || mode==='gentle' ? mode
+    : matchMedia('(prefers-reduced-motion: reduce)').matches ? 'gentle' : 'full';
+  fireworksMode.disabled = false;
   cannonScene.classList.remove('igniting');
   cannonMessage.textContent = ready ? '現有 ' + state.carbide + ' 個電土，每次點火用 10 個。' : '集滿 10 個電土才能點火。';
   ignite.disabled = !ready;
@@ -444,8 +454,13 @@ hooks.launchCannon = byId('cannon').onclick = () => {
 
 cannonDialog.addEventListener('cancel', event => {
   if(firing) event.preventDefault();
+  else fireworks.stop();
 });
-cannonDialog.addEventListener('close', () => fireworks.stop());
+// 點離開就停掉音效，不等轉向後瀏覽器排程的 close 事件。
+leave.form.addEventListener('submit', () => fireworks.stop());
+cannonDialog.addEventListener('close', () => {
+  if(!cannonDialog.open && !byId('cannon-fireworks').hidden) fireworks.stop();
+});
 
 ignite.onclick = () => {
   if(!cannonDialog.open || firing || ignite.disabled) return;
@@ -456,7 +471,12 @@ ignite.onclick = () => {
     updateCarbide();
     return;
   }
+  if(!fireworks.prepare()){
+    cannonMessage.textContent = '煙火畫面暫時無法開啟，沒有扣電土。請再試一次。';
+    return;
+  }
   firing = true;
+  fireworksMode.disabled = true;
   ignite.disabled = true;
   leave.disabled = true;
   state.carbide -= CANNON_COST;
@@ -472,7 +492,10 @@ ignite.onclick = () => {
     byId('status').textContent = '竹筒炮島・發射成功！附近島民都在歡呼！';
     firing = false;
     leave.disabled = false;
-    fireworks.play(soundContext(), () => { ignite.disabled = !cannonReady(); });
+    fireworks.play(soundContext(), fireworksMode.value, () => {
+      fireworksMode.disabled = false;
+      ignite.disabled = !cannonReady();
+    });
     hooks.onCannonFired?.();
   }, IGNITION_MS);
 };
