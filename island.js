@@ -29,7 +29,7 @@ const ctx = canvas.getContext('2d');
 const map = byId('map');
 const dialog = byId('dialog');
 const landmarkPreview = byId('landmark-preview');
-const start = {x:450,y:401};
+const start = {x:396,y:404};
 const storageKey = 'jiadong-island-v1';
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
@@ -42,7 +42,7 @@ let walk = 0;
 const keys = new Set();
 const buttons = [];
 // 給其他玩法（orchard.js）接上的掛勾
-const hooks = {objects:()=>[], openPlace:()=>false, clue:()=>{}, rewardShopRound:()=>{}, playShopMatch:()=>{}, accountId:()=>null, saveCharacter:async()=>true, onlineObjects:()=>[], onlineFrame:()=>{}, refreshRankings:()=>{}, submitResult:async()=>false, launchCannon:()=>{}, step:()=>{}, checkinDone:()=>false, renderCheckin:()=>{}, renderAlbum:()=>{}, uploadCheckin:async()=>({ok:false,reason:'offline'}), loadCheckins:async()=>[], photoUrl:async()=>null, accountChanged:()=>{}, photoAdded:()=>{}, checkinPhotos:()=>[], checkinPhoto:async()=>null, downloadPhoto:async()=>null, loadCollage:async()=>null, saveCollage:async()=>({ok:false,reason:'offline'}), listCollages:async()=>[], openCollage:()=>{}, viewImage:()=>{}, listWall:async()=>null, getWallShare:async()=>null, setWallShare:async()=>false};
+const hooks = {objects:()=>[], openPlace:()=>false, clue:()=>{}, rewardShopRound:()=>{}, playShopMatch:()=>{}, playBell:()=>{}, playWave:()=>{}, playHeart:()=>{}, playChat:()=>{}, playPet:()=>{}, playFeed:()=>{}, playJoin:()=>{}, playCute:()=>{}, onCannonFired:()=>{}, accountId:()=>null, saveCharacter:async()=>true, onlineObjects:()=>[], onlineFrame:()=>{}, refreshRankings:()=>{}, submitResult:async()=>false, launchCannon:()=>{}, step:()=>{}, checkinDone:()=>false, renderCheckin:()=>{}, renderAlbum:()=>{}, uploadCheckin:async()=>({ok:false,reason:'offline'}), loadCheckins:async()=>[], photoUrl:async()=>null, accountChanged:()=>{}, photoAdded:()=>{}, checkinPhotos:()=>[], checkinPhoto:async()=>null, downloadPhoto:async()=>null, loadCollage:async()=>null, saveCollage:async()=>({ok:false,reason:'offline'}), listCollages:async()=>[], openCollage:()=>{}, viewImage:()=>{}, listWall:async()=>null, getWallShare:async()=>null, setWallShare:async()=>false};
 
 function persist(){
   if(!hooks.accountId()) saved.profile=profile;
@@ -60,13 +60,19 @@ for(const [key,title,values,colorTitle,defaultColor] of options){
   const select = document.createElement('select');
   select.id = key;
   values.forEach(value => select.add(new Option(value)));
-  byId('customize').append(label(title,select));
+  const humanOnly = !['eyes','face'].includes(key);
+  const field = label(title,select);
+  field.classList.toggle('human-option',humanOnly);
+  byId('customize').append(field);
   if(colorTitle){
     const color = document.createElement('input');
     color.type = 'color';
     color.id = key+'Color';
     color.defaultValue = defaultColor;
-    byId('customize').append(label(colorTitle,color));
+    const colorField = label(colorTitle,color);
+    colorField.classList.toggle('human-option',humanOnly);
+    if(key==='eyes') colorField.classList.add('human-option');
+    byId('customize').append(colorField);
   }else{
     byId('customize').append(document.createElement('div'));
   }
@@ -88,15 +94,22 @@ function showForm(data){
   byId('enter').textContent = playing ? '儲存造型' : '開始散步';
   byId('cancel').hidden = !playing;
   byId('error').textContent = '';
+  updateCharacterFields();
   drawPortrait();
 }
 
+function updateCharacterFields(){
+  const isHuman=byId('species').value==='human';
+  for(const field of form.querySelectorAll('.human-option')) field.hidden=!isHuman;
+  byId('animal-fur-field').hidden=isHuman;
+}
+
 function drawPortrait(){
-  portrait.clearRect(0,0,260,260);
-  avatar(portrait,130,198,2.55,readProfile(),1,0);
+  if(figures) figures.portrait(portrait,readProfile());
 }
 
 form.addEventListener('input',drawPortrait);
+byId('species').addEventListener('change',updateCharacterFields);
 form.addEventListener('submit',async event=>{
   event.preventDefault();
   const next = readProfile();
@@ -118,13 +131,19 @@ byId('edit').onclick=()=>{if(crossing)return;destination=undefined;selected=unde
 byId('cancel').onclick=()=>{if(playing){enterIsland();byId('edit').focus();}};
 
 function enterIsland(){
+  hooks.startOrchard();
+  refreshBike();
+  if(!playing && map.clientWidth<720){
+    camera.zoom=1.22;
+    village.focusPlayer(439,371);
+  }
   playing=true;
   document.body.classList.add('playing');
   byId('setup').hidden=true;
   byId('explore').hidden=false;
   byId('welcome').textContent=profile.nickname+'，歡迎來到茄苳';
   buttons.forEach(button=>button.disabled=false);
-  byId('status').textContent='點選景點前往，或點地面自由散步。';
+  byId('status').textContent='點島民聊天送愛心，點小動物摸摸、餵食或邀牠一起散步！';
   updateCount();
 }
 
@@ -202,6 +221,10 @@ function stroke(c,points,width,color){
 }
 
 function avatar(c,x,y,scale,a,direction,step){
+  if(a.species!=='human' && Object.hasOwn(speciesNames,a.species)){
+    animalAvatar(c,x,y,scale,a,direction,step);
+    return;
+  }
   ellipse(c,x,y+2,15*scale,4*scale,'#65473543');
   c.save();c.translate(x,y);c.scale(scale,scale);
   const ink='#513629';
@@ -262,6 +285,16 @@ function avatar(c,x,y,scale,a,direction,step){
     stroke(c,[[8,-28],[6,-25]],1.4,ink);
   }
 
+  if(a.chief){
+    // Dark vest, olive shirt, silver hair and glasses from the portrait reference.
+    outlinedRect(-11,-29,22,12,2.8,'#354653');
+    polygon(c,[[-5,-29],[5,-29],[3,-19],[-3,-19]],'#6c7554');
+    stroke(c,[[0,-24],[0,-17]],1,'#d0ccc4');
+    for(const side of [-1,1]){
+      stroke(c,[[side*7,-24.5],[side*7,-20]],1.3,'#f3c769');
+    }
+  }
+
   if(bun){
     outlinedOval(6,-58,6.8,6.2,hair);
     stroke(c,[[3,-61],[7,-62],[9,-60]],1.3,'#f8b8878a');
@@ -290,6 +323,16 @@ function avatar(c,x,y,scale,a,direction,step){
     if(bright) ellipse(c,ex-.45,-40.6,.56,.62,'#fffdf0');
     ellipse(c,faceX+side*10.4,-35,2.5,1.15,'#e58f72');
   }
+  if(a.chief){
+    for(const side of [-1,1]){
+      c.beginPath();
+      c.roundRect(faceX+side*6.2-5,-43,10,6.6,1.8);
+      c.strokeStyle='#64646b';
+      c.lineWidth=1.15;
+      c.stroke();
+    }
+    stroke(c,[[faceX-1.3,-41.4],[faceX+1.3,-41.4]],1.05,'#64646b');
+  }
   if(a.face==='開心'){
     ellipse(c,faceX,-33,3.1,2.3,'#8e4737');
     ellipse(c,faceX,-32.2,1.5,.65,'#ed9b88');
@@ -303,11 +346,17 @@ function avatar(c,x,y,scale,a,direction,step){
 }
 
 const hub=places[0];
+const spreadX=x=>Math.round(450+(x-450)*1.32);
+const spreadY=y=>Math.round(360+(y-360)*1.38);
 const islandDesign=[
-  [450,354,109,112,'#a7c857','起點'],[296,174,76,70,'#b4ce5f','步行'],
-  [556,145,72,69,'#c1d461','步行'],[739,427,75,76,'#afcb59','步行'],
-  [704,255,81,68,'#a1c65b','步行'],[421,563,80,68,'#a8ca65','步行'],
-  [179,445,76,72,'#a9c677','步行'],[112,153,61,56,'#c2d36b','火箭']
+  [spreadX(450),spreadY(354),124,126,'#a7c857','起點'],
+  [spreadX(296),spreadY(174),86,80,'#b4ce5f','步行'],
+  [spreadX(556),spreadY(145),82,78,'#c1d461','步行'],
+  [spreadX(739),spreadY(427),86,86,'#afcb59','步行'],
+  [spreadX(704),spreadY(255),90,78,'#a1c65b','步行'],
+  [spreadX(421),spreadY(563),90,78,'#a8ca65','步行'],
+  [spreadX(179),spreadY(445),86,82,'#a9c677','步行'],
+  [spreadX(112),spreadY(153),68,62,'#c2d36b','火箭']
 ];
 const islands=places.map((place,index)=>{
   const [x,y,rx,ry,color,transport]=islandDesign[index];
@@ -321,16 +370,17 @@ const islands=places.map((place,index)=>{
   outline.closePath();
   return {place,outline};
 });
-const arrival=place=>({x:place.x,y:place.y+30});
+const arrival=place=>({x:place.x,y:place.y+34});
 const piazza=arrival(hub);
 const [plaza,xing,fu,gate,pair,store,shrine]=places.map(arrival);
-const west={x:217,y:361}, north={x:394,y:197}, east={x:690,y:385}, south={x:552,y:570};
+const pt=(x,y)=>({x:spreadX(x),y:spreadY(y)});
+const west=pt(217,361), north=pt(394,197), east=pt(690,385), south=pt(552,570);
 const trailOrder=[hub,places[5],places[3],places[4],places[2],places[1],places[6]];
 // Each shared intersection is a node on the walking network.
-const mainRoad=[north,{x:387,y:291},{x:390,y:365},plaza,{x:467,y:480},store];
-const crossStreet=[west,mainRoad[2],plaza,{x:571,y:371},east];
-const communityTrail=[store,{x:312,y:581},shrine,west,{x:230,y:244},xing,north,fu,
-  {x:633,y:212},pair,east,{x:739,y:402},gate,{x:668,y:524},south,store];
+const mainRoad=[north,pt(387,291),pt(390,365),plaza,pt(467,480),store];
+const crossStreet=[west,mainRoad[2],plaza,pt(571,371),east];
+const communityTrail=[store,pt(312,581),shrine,west,pt(230,244),xing,north,fu,
+  pt(633,212),pair,east,pt(739,402),gate,pt(668,524),south,store];
 const paths=[communityTrail,mainRoad,crossStreet,[fu,crossStreet[3],south]];
 const roads=paths.map(points=>points.map(({x,y})=>[x,y]));
 const graph=new Map();
@@ -360,6 +410,58 @@ function pathTo(origin,place){
 const camera = {angle:-.12,zoom:1};
 let projection = .70;
 let village;
+let figures;
+const worldObstacles=[];
+function isBlocked(x,y,pad=6){
+  for(const o of worldObstacles){
+    if(o.rx!==undefined){
+      const dx=(x-o.x)/(o.rx+pad), dy=(y-o.z)/(o.ry+pad);
+      if(dx*dx+dy*dy<1) return true;
+    }else if(Math.abs(x-o.x)<o.hw+pad && Math.abs(y-o.z)<o.hd+pad){
+      return true;
+    }
+  }
+  return false;
+}
+function segmentBlocked(a,b){
+  const dist=Math.hypot(b.x-a.x,b.y-a.y);
+  const steps=Math.max(1,Math.ceil(dist/14));
+  for(let i=1;i<=steps;i++){
+    const t=i/steps;
+    if(isBlocked(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,6)) return true;
+  }
+  return false;
+}
+function nearestWalkable(target){
+  if(canWalk(target.x,target.y)) return target;
+  for(let r=16;r<=84;r+=14){
+    for(let i=0;i<16;i++){
+      const a=i*Math.PI/8;
+      const cand={x:target.x+Math.cos(a)*r,y:target.y+Math.sin(a)*r};
+      if(canWalk(cand.x,cand.y)) return cand;
+    }
+  }
+  return null;
+}
+function pathBetween(origin,target){
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const nodes=new Set(graph.keys());
+  const startNode=[...nodes].sort((a,b)=>distance(origin,a)-distance(origin,b))[0];
+  const goalNode=[...nodes].sort((a,b)=>distance(target,a)-distance(target,b))[0];
+  const costs=new Map([[startNode,0]]),prev=new Map();
+  while(nodes.size){
+    const a=[...nodes].sort((a,b)=>(costs.get(a)??Infinity)-(costs.get(b)??Infinity))[0];
+    if(a===goalNode)break;
+    nodes.delete(a);
+    for(const b of graph.get(a)){
+      const cost=costs.get(a)+distance(a,b);
+      if(cost<(costs.get(b)??Infinity)){prev.set(b,a);costs.set(b,cost);}
+    }
+  }
+  const result=[];
+  for(let p=goalNode;p;p=prev.get(p))result.unshift({to:p});
+  return result;
+}
 const center = {x:450,y:361};
 const cameraHome = {x:450,y:370};
 const random=rng(7157);
@@ -368,9 +470,25 @@ const walkable=document.createElement('canvas').getContext('2d');
 const onIsland=(island,x,y)=>walkable.isPointInPath(island.outline,x,y);
 const celebrationGround=islands.at(-1);
 const inCelebrationArea=(x,y)=>onIsland(celebrationGround,x,y);
-function canWalk(x,y){
-  return x>=35&&x<=865&&y>=35&&y<=690
-    &&inCelebrationArea(x,y)===inCelebrationArea(player.x,player.y);
+function touchesResident(x,y,fromX=player.x,fromY=player.y){
+  if(typeof residents==='undefined') return false;
+  const pr=riding?19:16;
+  for(const r of residents){
+    if(r.x===undefined||isFollowingPet(r)) continue;
+    const min=pr+(r.radius||16);
+    const nextDist=Math.hypot(x-r.x,y-r.y);
+    if(nextDist>=min*.84) continue;
+    const curDist=Math.hypot(fromX-r.x,fromY-r.y);
+    // Allow moving away or tangent so the player can never get trapped beside a passing cyclist
+    if(nextDist<curDist-.05) return true;
+  }
+  return false;
+}
+function canWalk(x,y,ignorePeople=false){
+  return x>=-115&&x<=1015&&y>=-100&&y<=825
+    &&inCelebrationArea(x,y)===inCelebrationArea(player.x,player.y)
+    &&!isBlocked(x,y,riding?8:5)
+    &&(ignorePeople||!touchesResident(x,y));
 }
 const plants=[];
 const flowers=[];
@@ -394,21 +512,21 @@ for(const road of [mainRoad,crossStreet]){
   for(let index=1;index<road.length;index++){
     const {x,y}=road[index-1], end=road[index];
     const dx=end.x-x,dy=end.y-y,length=Math.hypot(dx,dy);
-    for(let step=25;step<length-12;step+=47){
+    for(let step=36;step<length-24;step+=68){
       for(const side of [-1,1]){
-        const tx=x+dx*step/length-dy*side*34/length;
-        const ty=y+dy*step/length+dx*side*34/length;
-        if(nearRoad(tx,ty,25)||places.some(p=>Math.hypot(p.x-tx,p.y-ty)<48))continue;
-        if(!plants.some(p=>Math.hypot(p.x-tx,p.y-ty)<31)) plants.push({x:tx,y:ty,size:.48,variant:0});
+        const tx=x+dx*step/length-dy*side*52/length;
+        const ty=y+dy*step/length+dx*side*52/length;
+        if(nearRoad(tx,ty,42)||places.some(p=>Math.hypot(p.x-tx,p.y-ty)<64))continue;
+        if(!plants.some(p=>Math.hypot(p.x-tx,p.y-ty)<52)) plants.push({x:tx,y:ty,size:.47,variant:0});
       }
     }
   }
 }
-for(let i=0;i<270;i++){
-  const x=30+random()*840,y=30+random()*670;
-  if(nearRoad(x,y,26)||places.some(p=>Math.hypot(x-p.x,y-p.y)<43))continue;
-  if(i%4===0&&!plants.some(p=>Math.hypot(x-p.x,y-p.y)<44)){
-    plants.push({x,y,size:.43+random()*.23,variant:i%3});
+for(let i=0;i<320;i++){
+  const x=-125+random()*1150,y=-105+random()*930;
+  if(nearRoad(x,y,42)||places.some(p=>Math.hypot(x-p.x,y-p.y)<62))continue;
+  if(i%5===0&&!plants.some(p=>Math.hypot(x-p.x,y-p.y)<66)){
+    plants.push({x,y,size:.45+random()*.22,variant:i%3});
   }else flowers.push({x,y,variant:i%3});
 }
 
@@ -432,24 +550,107 @@ function rng(seed){
     return seed/4294967296;
   };
 }
+const residents = createResidents();
+let residentSprites = [];
+let riding = false;
+let pace = 1;
+let simTime = 0;
+function refreshBike(){
+  const bike=byId('bike');
+  bike.hidden=!profile;
+  bike.textContent=riding?'🚲 下車':'🚲 騎單車';
+  bike.setAttribute('aria-pressed',String(riding));
+}
+function refreshSpeed(){
+  const btn=byId('speed');
+  if(!btn) return;
+  btn.textContent=pace>1?'⏩ 2× 快轉中':'⏩ 快轉';
+  btn.setAttribute('aria-pressed',String(pace>1));
+}
+byId('bike').onclick=()=>{
+  if(!active() || crossing) return;
+  riding=!riding;
+  refreshBike();
+  if(riding){
+    hooks.playBell?.();
+    spawnReaction(player.x,player.y,'🚲',2);
+    byId('status').textContent='上車囉！點地面或用方向鍵沿路騎車，按 🔔 可按鈴！';
+  }else{
+    byId('status').textContent='下車散步囉！';
+  }
+};
+byId('speed').onclick=()=>{
+  pace=pace>1?1:2;
+  refreshSpeed();
+  byId('status').textContent=pace>1?'已開啟 2× 快轉步調！再按一次切回悠閒慢步。':'已切回 1× 悠閒散步步調。';
+};
+refreshSpeed();
+byId('act-wave').onclick=()=>interactAction('wave');
+byId('act-heart').onclick=()=>interactAction('heart');
+byId('act-chat').onclick=()=>interactAction('chat');
+byId('act-bell').onclick=()=>interactAction('bell');
+byId('chat-box').addEventListener('submit',event=>{
+  event.preventDefault();
+  const input=byId('chat-input');
+  const val=input.value.trim();
+  if(!val){input.focus();return;}
+  input.value='';
+  submitPlayerChat(val);
+});
+byId('chat-random').onclick=()=>{
+  const phrase=quickChatPhrases[quickChatIndex++%quickChatPhrases.length];
+  byId('chat-input').value='';
+  submitPlayerChat(phrase);
+};
+byId('chat-close').onclick=closeChatBox;
+for(const chip of byId('chat-presets').querySelectorAll('.chat-chip')){
+  chip.onclick=()=>{
+    byId('chat-input').value='';
+    submitPlayerChat(chip.textContent);
+  };
+}
+hooks.onCannonFired=()=>{
+  spawnReaction(player.x,player.y,'🧨',5);
+  triggerNearbyReplies('cannon');
+};
+setupDirectory();
+
 function drawWorld(now){
   village.render();
+  if(figures) figures.begin();
   const c=ctx;
   c.setTransform(1,0,0,1,0,0);
   c.clearRect(0,0,canvas.width,canvas.height);
   c.scale(canvas.width/map.clientWidth,canvas.height/map.clientHeight);
-  const objects=[...hooks.objects(c,now),...hooks.onlineObjects(c,now)];
-  if(playing&&crossing?.mode!=='火箭') objects.push({...player,draw:(x,y)=>{
-    avatar(c,x,y,.84*camera.zoom,profile,facing,walk);
-    c.font='13px Huninn,"PingFang TC","Noto Sans TC",sans-serif';c.textAlign='center';
-    const width=c.measureText(profile.nickname).width+20;
-    rect(c,x-width/2,y-66*camera.zoom,width,20,10,'#7fd0b8');
-    c.fillStyle='#ffffff';c.fillText(profile.nickname,x,y-66*camera.zoom+14.5);
-  }});
+  residentSprites=residents.map(entry=>residentSprite(c,simTime,entry));
+  separateResidents(residentSprites);
+  const chiefSprite=residentSprites.find(r=>r.entry.appearance?.chief);
+  if(chiefSprite) chiefLivePos={x:chiefSprite.x,y:chiefSprite.y};
+  village.updateChiefPin();
+  const objects=[...residentSprites,...hooks.objects(c,now),...hooks.onlineObjects(c,now)];
   for(const object of objects){
     [object.sx,object.sy]=project(object.x,object.y);
   }
   objects.sort((a,b)=>a.sy-b.sy).forEach(p=>p.draw(p.sx,p.sy));
+  if(playing&&crossing?.mode!=='火箭'){
+    const [x,y]=project(player.x,player.y);
+    const s=(riding?.68:.62)*camera.zoom;
+    ellipse(c,x,y+1,22*camera.zoom,6.5*camera.zoom,'#fff8d5');
+    inkPath(c,1.3);
+    ellipse(c,x,y+1,18*camera.zoom,4.5*camera.zoom,'#45ba96');
+    if(figures) figures.figure(x,y,s,profile,facing,walk,riding?'bike':null,true,'#d65539');
+    c.font='13px Huninn,"PingFang TC","Noto Sans TC",sans-serif';c.textAlign='center';
+    const width=c.measureText(profile.nickname).width+20;
+    const bottom=y+9*camera.zoom,top=y-figureHeight(profile)*s-20;
+    const labelY=nearPin(x,bottom+10,width/2,28)&&!nearPin(x,top+10,width/2,28)?top:bottom;
+    rect(c,x-width/2,labelY,width,20,10,'#baf7df');inkPath(c,1.6);
+    c.fillStyle='#284b41';
+    c.fillText(profile.nickname,x,labelY+14.5);
+  }
+  if(figures) figures.finish();
+  if(playing && !crossing) drawChatter(c,now);
+  if(playing) drawReactions(c,now);
+  drawPlayerBubble(c,now);
   if(crossing?.mode==='火箭'){
     const altitude=reducedMotion?0:65*Math.sin(Math.PI*crossing.progress);
     const [x,y]=project(player.x,player.y,altitude);
@@ -493,11 +694,13 @@ function setDestination(target,targetPlace){
   if(targetPlace&&targetPlace!==cannonIsland){
     const origin=atCelebration?piazza:player;
     // Route around the restricted festival area when approaching from its far side.
-    if(origin.x<190&&origin.y<235){
-      const side=origin.x<cannonIsland.x?40:194;
-      route.push({to:{x:side,y:origin.y}},{to:{x:side,y:232}},{to:{x:194,y:232}});
+    if(origin.x<95&&origin.y<170){
+      const side=origin.x<cannonIsland.x?-82:98;
+      route.push({to:{x:side,y:origin.y}},{to:{x:side,y:172}},{to:{x:98,y:172}});
     }
     route.push(...pathTo(route.at(-1)?.to||origin,targetPlace));
+  }else if(!atCelebration && segmentBlocked(player,target)){
+    route.push(...pathBetween(player,target));
   }
   route.push({to:target});
   destination=route.shift();
@@ -506,7 +709,17 @@ function setDestination(target,targetPlace){
 
 window.addEventListener('keydown',event=>{
   const key=event.key.toLowerCase();
-  if(!active()||!movement.has(key)||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+  if(event.target?.matches?.('input,textarea,select')){
+    if(key==='escape') closeChatBox();
+    return;
+  }
+  if(!active()||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+  if(key==='escape'){closeChatBox();return;}
+  if(key==='b'){event.preventDefault();interactAction('bell');return;}
+  if(key==='h'){event.preventDefault();interactAction('wave');return;}
+  if(key==='t'){event.preventDefault();openChatBox();return;}
+  if(key==='f'){event.preventDefault();byId('speed').click();return;}
+  if(!movement.has(key))return;
   event.preventDefault();
   if(crossing)return;
   if(destination)byId('status').textContent='';
@@ -547,12 +760,29 @@ function updateMovement(now,dt){
   }
   const distance=Math.hypot(dx,dy);
   if(distance>0){
-    const ratio=destination?Math.min(1,245*dt/distance):245*dt/distance;
+    const stride=(riding?235:145)*dt*pace/distance;
+    const ratio=destination?Math.min(1,stride):stride;
     const x=player.x+dx*ratio,y=player.y+dy*ratio;
-    if(canWalk(x,y)){player={x,y};walk=Math.sin(now/83)*1.3;}
-    else if(destination&&!selected){destination=undefined;byId('status').textContent='竹筒炮島要搭火箭才能抵達。';}
-    else if(canWalk(x,player.y))player.x=x;
-    else if(canWalk(player.x,y))player.y=y;
+    if(canWalk(x,y)){player={x,y};walk=Math.sin(simTime/120)*1.3;}
+    else if(canWalk(x,player.y)){player.x=x;walk=Math.sin(simTime/120)*1.1;}
+    else if(canWalk(player.x,y)){player.y=y;walk=Math.sin(simTime/120)*1.1;}
+    else if(canWalk(x,y,true)){
+      // Smoothly arc around a villager or cyclist in your path instead of deadlocking
+      const ux=dx/distance, uy=dy/distance;
+      const stepDist=Math.min(distance,(riding?235:145)*dt*pace);
+      let moved=false;
+      for(const angle of [Math.PI/3,-Math.PI/3,Math.PI/2,-Math.PI/2,2*Math.PI/3,-2*Math.PI/3]){
+        const ca=Math.cos(angle), sa=Math.sin(angle);
+        const ax=player.x+(ux*ca-uy*sa)*stepDist, ay=player.y+(ux*sa+uy*ca)*stepDist;
+        if(canWalk(ax,ay)){player={x:ax,y:ay};walk=Math.sin(simTime/120)*1.15;moved=true;break;}
+      }
+      if(!moved) walk=0;
+    }else if(destination&&!selected){
+      destination=undefined;route=[];
+      byId('status').textContent=inCelebrationArea(x,y)!==inCelebrationArea(player.x,player.y)
+        ? '竹筒炮島要搭火箭才能抵達。'
+        : '前方是房子或水池，請繞道而行喔！';
+    }
     const [screenX]=project(player.x,player.y);
     const [aheadX]=project(player.x+dx,player.y+dy);
     if(Math.abs(aheadX-screenX)>.05)facing=Math.sign(aheadX-screenX);
@@ -562,7 +792,7 @@ function updateMovement(now,dt){
     finishStep();
   }
   if(!destination&&!document.querySelector('dialog[open]')){
-    const nearby=places.find(p=>Math.hypot(p.x-player.x,p.y+30-player.y)<18);
+    const nearby=places.find(p=>Math.hypot(p.x-player.x,p.y+34-player.y)<20);
     if(nearby&&nearby!==wasNear){keys.clear();openPlace(nearby);}
     wasNear=nearby;
   }
@@ -570,6 +800,9 @@ function updateMovement(now,dt){
 function frame(now){
   const dt=Math.min((now-lastFrame)/1000,.04);
   lastFrame=now;
+  const simDt=dt*pace;
+  simTime+=simDt*1000;
+  stepResidents(simDt,simTime);
   if(active()){updateMovement(now,dt);hooks.step(dt,now);}
   hooks.onlineFrame(now);
   village.follow();

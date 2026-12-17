@@ -41,6 +41,8 @@ function visitorKey(){
 function cleanCharacter(data){
   if(typeof data?.nickname !== 'string' || !data.nickname.trim()) return;
   const character = {nickname:[...data.nickname.trim()].slice(0,16).join(''),body:data.body === '女生' ? '女生' : '男生'};
+  character.species = Object.hasOwn(speciesNames,data.species) ? data.species : 'human';
+  character.furColor = /^#[0-9a-f]{6}$/i.test(data.furColor) ? data.furColor : defaultFurColor;
   for(const [field,,choices,colorTitle,defaultColor] of options){
     character[field] = choices.includes(data[field]) ? data[field] : choices[0];
     if(colorTitle) character[field+'Color'] = /^#[0-9a-f]{6}$/i.test(data[field+'Color']) ? data[field+'Color'] : defaultColor;
@@ -51,7 +53,7 @@ function cleanCharacter(data){
 function drawIdentity(){
   const face = byId('identity-portrait').getContext('2d');
   face.clearRect(0,0,190,170);
-  if(profile) avatar(face,95,145,2.15,profile,1,0);
+  if(profile&&figures) figures.portrait(face,profile);
   byId('identity-nickname').textContent = profile?.nickname ?? '尚未建立角色';
 }
 
@@ -79,7 +81,9 @@ function setAccountReady(ready){
 byId('account-open').onclick = byId('account-setup-open').onclick = showAccount;
 onlineCard.onclick = () => {
   keys.clear();
+  syncLiveOnlineDisplay();
   updateOnlineList();
+  renderDirectory('traveler');
   onlineDialog.showModal();
 };
 
@@ -100,6 +104,8 @@ async function applyAccount(next){
     if(result.error) throw Error('角色資料暫時無法載入，請稍後再試。');
     if(result.data) character = cleanCharacter({...result.data.avatar,nickname:result.data.nickname});
   }
+  riding = false;
+  clearCompanions();
   user = next;
   profile = character;
   route = [];
@@ -236,8 +242,9 @@ function updateOnlineList(){
 function showCount(count){
   const changed = onlineCount !== count;
   onlineCount = count;
-  byId('online-count').textContent = count === null ? '—' : count+' 人';
-  onlineCard.classList.toggle('online-connected',count !== null);
+  lastRealOnline = count;
+  syncLiveOnlineDisplay();
+  onlineCard.classList.add('online-connected');
   if(changed && onlineDialog.open) updateOnlineList();
 }
 
@@ -251,8 +258,8 @@ function clearPresence(){
 }
 
 function validPosition(data){
-  return Number.isFinite(data?.x) && data.x >= 0 && data.x <= 900
-    && Number.isFinite(data.y) && data.y >= 0 && data.y <= 720;
+  return Number.isFinite(data?.x) && data.x >= -160 && data.x <= 1060
+    && Number.isFinite(data.y) && data.y >= -150 && data.y <= 880;
 }
 
 function receivePresence(state,ownKey){
@@ -274,8 +281,9 @@ function receivePresence(state,ownKey){
     if(previous?.session === sample.session){
       listChanged ||= previous.character.nickname !== character.nickname;
       previous.character = character;
+      previous.riding = sample.riding === true;
     }else{
-      peers.set(id,{session:sample.session,character,x:sample.x,y:sample.y,
+      peers.set(id,{session:sample.session,character,riding:sample.riding===true,x:sample.x,y:sample.y,
         targetX:sample.x,targetY:sample.y,facing:sample.facing,updatedAt:performance.now()});
       listChanged = true;
     }
@@ -287,7 +295,7 @@ function receivePresence(state,ownKey){
   // New listeners need a fresh position from players who are already standing still.
   if([...current].some(session => !sessions.has(session))) lastPosition = '';
   sessions = current;
-  showCount(state[ownKey]?.length ? Object.keys(state).length : null);
+  showCount(state[ownKey]?.length ? peers.size + (playing && profile ? 1 : 0) : null);
   if(listChanged && onlineDialog.open) updateOnlineList();
 }
 
@@ -309,6 +317,7 @@ async function joinPresence(){
     if(presence !== channel || !joined || !validPosition(payload)) return;
     const entry = peers.get(payload.id);
     if(!entry || entry.session !== payload.session) return;
+    entry.riding = payload.riding === true;
     entry.targetX = payload.x;
     entry.targetY = payload.y;
     entry.facing = payload.facing === -1 ? -1 : 1;
@@ -331,7 +340,7 @@ function publishPosition(now,ownKey,joinedAt){
   const character = village && playing && profile && byId('setup').hidden
     ? cleanCharacter(profile) : undefined;
   const position = {
-    x:Math.round(player.x),y:Math.round(player.y),facing:facing === -1 ? -1 : 1
+    x:Math.round(player.x),y:Math.round(player.y),riding,facing:facing === -1 ? -1 : 1
   };
   const metadata = JSON.stringify(character ?? null);
   if(metadata !== lastPresence){
@@ -372,13 +381,16 @@ hooks.onlineObjects = (context,now) => Array.from(peers.values(), entry => {
   entry.y += (entry.targetY-entry.y)*step;
   return {x:entry.x,y:entry.y,draw(x,y){
     if(x < -85 || x > map.clientWidth+85 || y < -35 || y > map.clientHeight+110*camera.zoom) return;
-    avatar(context,x,y,.8*camera.zoom,entry.character,entry.facing,moving && !reducedMotion ? Math.sin(now/85) : 0);
+    const pedal=moving && !reducedMotion ? Math.sin(simTime/115) : 0;
+    const s=(entry.riding?.62:.56)*camera.zoom;
+    if(figures) figures.figure(x,y,s,entry.character,entry.facing,pedal,entry.riding?'bike':null,true);
     context.font = '12px Huninn,sans-serif';
     context.textAlign = 'center';
     const w = context.measureText(entry.character.nickname).width + 14;
-    rect(context,x-w/2,y-62*camera.zoom,w,17,8,'#fff0ba');
+    const labelY = y-figureHeight(entry.character)*s-16;
+    rect(context,x-w/2,labelY,w,17,8,'#fff0ba');
     context.fillStyle = '#463529';
-    context.fillText(entry.character.nickname,x,y-62*camera.zoom+12);
+    context.fillText(entry.character.nickname,x,labelY+12);
   }};
 });
 

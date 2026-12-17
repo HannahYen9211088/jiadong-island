@@ -3,7 +3,10 @@
 // 依賴 island.js 的 places、player、profile、hooks、islands、onIsland、project、camera、ellipse、rect、byId、active、crossing
 
 {
-const orchardKey = 'jiadong-island-orchard-v1';
+const legacyKey = 'jiadong-island-orchard-v1';
+const welcomeGift = 150;
+let orchardKey;
+const sessions = new Map();
 const GAME_SECONDS = 30;
 const CANNON_COST = 10;
 const BOARD_SIZE = 10;
@@ -13,9 +16,10 @@ const kinds = {
   green: {points: -5, label: '青橘子', chance: .20}
 };
 
-function loadState(){
+function loadState(key = orchardKey){
+  if(!key) return;
   try {
-    const data = JSON.parse(localStorage.getItem(orchardKey));
+    const data = JSON.parse(localStorage.getItem(key));
     if(!data || typeof data !== 'object') return;
     return {
       carbide: Math.max(0, Math.floor(Number(data.carbide) || 0)),
@@ -27,9 +31,43 @@ function loadState(){
     };
   } catch {}
 }
-let state = loadState() ?? {carbide: 0, fired: 0, board: [], sound: true, soundChosen: false, rewardedShopRounds: []};
+const freshState = () => ({carbide:0, fired:0, board:[], sound:true, soundChosen:false, rewardedShopRounds:[]});
+let state = loadState(legacyKey) ?? freshState();
+
+// The original wallet was browser-wide. Only the first player on this browser
+// inherits its balance and history. Never top up a returning player's zero.
+hooks.startOrchard = () => {
+  const account = hooks.accountId();
+  if(!account) return;
+  const key = legacyKey + ':' + account;
+  if(key === orchardKey) return;
+  orchardKey = key;
+  ground.length = 0;
+  spawnIn = 6;
+  const previous = loadState() ?? sessions.get(key);
+  if(previous) state = previous;
+  else {
+    const legacy = loadState(legacyKey);
+    let inherit = false;
+    if(legacy){
+      try {
+        const owner = legacyKey + ':migrated';
+        if(!localStorage.getItem(owner)) localStorage.setItem(owner, account);
+        inherit = localStorage.getItem(owner) === account;
+      } catch {}
+    }
+    state = inherit ? legacy : freshState();
+    if(legacy?.soundChosen) Object.assign(state,{soundChosen:true, sound:legacy.sound});
+    state.carbide += welcomeGift;
+    save();
+  }
+  updateCarbide();
+  updateSound();
+};
 
 function save(){
+  if(!orchardKey) return;
+  sessions.set(orchardKey,state);
   try { localStorage.setItem(orchardKey, JSON.stringify(state)); } catch {}
 }
 
@@ -46,7 +84,7 @@ function updateCarbide(){
   byId('carbide-count').textContent = String(state.carbide);
   byId('cannon-fired-count').textContent = String(state.fired);
   const ready = cannonReady();
-  byId('carbide-note').textContent = ready ? '可以搭火箭飛往竹筒炮島' : '集滿 10 個即可搭火箭';
+  byId('carbide-note').textContent = ready ? '可放 ' + Math.floor(state.carbide / CANNON_COST) + ' 次竹筒炮' : '集滿 10 個即可搭火箭';
   const button = byId('cannon');
   button.classList.toggle('is-ready',ready);
   button.setAttribute('aria-disabled',String(!ready));
@@ -142,7 +180,7 @@ updateSound();
 function openCannonIsland(){
   const ready = cannonReady();
   cannonScene.classList.remove('igniting', 'fired');
-  cannonMessage.textContent = ready ? '點火會使用 10 個電土。' : '集滿 10 個電土才能點火。';
+  cannonMessage.textContent = ready ? '現有 ' + state.carbide + ' 個電土，每次點火用 10 個。' : '集滿 10 個電土才能點火。';
   ignite.disabled = !ready;
   cannonDialog.showModal();
 }
@@ -197,6 +235,177 @@ hooks.playShopMatch = () => {
     tone.stop(at+.29);
   });
 };
+
+hooks.playBell = () => {
+  const context = soundContext();
+  if(!context) return;
+  const start = context.currentTime;
+  [0, .14].forEach(offset => {
+    const at = start + offset;
+    // Crisp metallic striker click + bicycle bell ring partials
+    [[1318.5, .15, .42], [2637, .07, .34], [3955.5, .035, .24]].forEach(([freq, peak, dur]) => {
+      const osc = context.createOscillator();
+      const gain = context.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, at);
+      gain.gain.setValueAtTime(.001, at);
+      gain.gain.exponentialRampToValueAtTime(peak, at + .006);
+      gain.gain.exponentialRampToValueAtTime(.001, at + dur);
+      osc.connect(gain).connect(context.destination);
+      osc.start(at);
+      osc.stop(at + dur + .02);
+    });
+  });
+};
+
+hooks.playWave = () => {
+  const context = soundContext();
+  if(!context) return;
+  const start = context.currentTime;
+  // Friendly rising 3-note "Hi~!" greeting marimba
+  [523.25, 659.25, 1046.5].forEach((freq, idx) => {
+    const at = start + idx * .075;
+    const osc = context.createOscillator();
+    const gain = context.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, at);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.03, at + .06);
+    gain.gain.setValueAtTime(.001, at);
+    gain.gain.exponentialRampToValueAtTime(.14, at + .012);
+    gain.gain.exponentialRampToValueAtTime(.001, at + .22);
+    osc.connect(gain).connect(context.destination);
+    osc.start(at);
+    osc.stop(at + .24);
+  });
+};
+
+hooks.playHeart = () => {
+  const context = soundContext();
+  if(!context) return;
+  const start = context.currentTime;
+  // Warm sparkling harp arpeggio
+  [523.25, 659.25, 783.99, 987.77, 1318.5].forEach((freq, idx) => {
+    const at = start + idx * .055;
+    const osc = context.createOscillator();
+    const gain = context.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, at);
+    gain.gain.setValueAtTime(.001, at);
+    gain.gain.exponentialRampToValueAtTime(.11, at + .014);
+    gain.gain.exponentialRampToValueAtTime(.001, at + .36);
+    osc.connect(gain).connect(context.destination);
+    osc.start(at);
+    osc.stop(at + .38);
+  });
+};
+
+hooks.playChat = () => {
+  const context = soundContext();
+  if(!context) return;
+  const start = context.currentTime;
+  // Bubbly pop + soft speech chime
+  const pop = context.createOscillator();
+  const popGain = context.createGain();
+  pop.type = 'sine';
+  pop.frequency.setValueAtTime(420, start);
+  pop.frequency.exponentialRampToValueAtTime(840, start + .075);
+  popGain.gain.setValueAtTime(.001, start);
+  popGain.gain.exponentialRampToValueAtTime(.14, start + .014);
+  popGain.gain.exponentialRampToValueAtTime(.001, start + .12);
+  pop.connect(popGain).connect(context.destination);
+  pop.start(start);
+  pop.stop(start + .13);
+
+  const chime = context.createOscillator();
+  const chimeGain = context.createGain();
+  chime.type = 'triangle';
+  chime.frequency.setValueAtTime(987.77, start + .06);
+  chimeGain.gain.setValueAtTime(.001, start + .06);
+  chimeGain.gain.exponentialRampToValueAtTime(.09, start + .075);
+  chimeGain.gain.exponentialRampToValueAtTime(.001, start + .2);
+  chime.connect(chimeGain).connect(context.destination);
+  chime.start(start + .06);
+  chime.stop(start + .22);
+};
+
+hooks.playPet = () => {
+  const context = soundContext();
+  if(!context) return;
+  const start = context.currentTime;
+  // Playful warm double chirp when petting an animal
+  [[520, 700, 0], [660, 880, .1]].forEach(([from, to, offset]) => {
+    const at = start + offset;
+    const osc = context.createOscillator();
+    const gain = context.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(from, at);
+    osc.frequency.exponentialRampToValueAtTime(to, at + .09);
+    gain.gain.setValueAtTime(.001, at);
+    gain.gain.exponentialRampToValueAtTime(.12, at + .015);
+    gain.gain.exponentialRampToValueAtTime(.001, at + .14);
+    osc.connect(gain).connect(context.destination);
+    osc.start(at);
+    osc.stop(at + .15);
+  });
+};
+
+hooks.playFeed = () => {
+  const context = soundContext();
+  if(!context) return;
+  const start = context.currentTime;
+  // Two gentle crunch pops + happy sparkle chime
+  [0, .1].forEach(offset => {
+    const at = start + offset;
+    const len = Math.round(context.sampleRate * .045);
+    const buf = context.createBuffer(1, len, context.sampleRate);
+    const d = buf.getChannelData(0);
+    for(let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-65 * i / context.sampleRate);
+    const src = context.createBufferSource();
+    src.buffer = buf;
+    const filter = context.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1600, at);
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(.16, at);
+    src.connect(filter).connect(gain).connect(context.destination);
+    src.start(at);
+  });
+  [783.99, 1046.5].forEach((freq, idx) => {
+    const at = start + .18 + idx * .07;
+    const osc = context.createOscillator();
+    const gain = context.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, at);
+    gain.gain.setValueAtTime(.001, at);
+    gain.gain.exponentialRampToValueAtTime(.12, at + .012);
+    gain.gain.exponentialRampToValueAtTime(.001, at + .22);
+    osc.connect(gain).connect(context.destination);
+    osc.start(at);
+    osc.stop(at + .24);
+  });
+};
+
+hooks.playJoin = () => {
+  const context = soundContext();
+  if(!context) return;
+  const start = context.currentTime;
+  // Bouncy 4-note companion join fanfare
+  [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+    const at = start + idx * .06;
+    const osc = context.createOscillator();
+    const gain = context.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, at);
+    gain.gain.setValueAtTime(.001, at);
+    gain.gain.exponentialRampToValueAtTime(.12, at + .01);
+    gain.gain.exponentialRampToValueAtTime(.001, at + .22);
+    osc.connect(gain).connect(context.destination);
+    osc.start(at);
+    osc.stop(at + .24);
+  });
+};
+
+hooks.playCute = hooks.playWave;
 
 function boom(){
   if(!soundContext()) return;
@@ -256,8 +465,10 @@ ignite.onclick = () => {
   boom();
   setTimeout(() => {
     cannonScene.classList.replace('igniting', 'fired');
-    cannonMessage.textContent = 'Boom！這是你放的第 ' + state.fired + ' 炮。';
-    byId('status').textContent = '竹筒炮島・發射成功！';
+    cannonMessage.textContent = 'Boom！這是你放的第 ' + state.fired + ' 炮，剩下 ' + state.carbide + ' 個電土。';
+    ignite.disabled = !cannonReady();
+    byId('status').textContent = '竹筒炮島・發射成功！附近島民都在歡呼！';
+    hooks.onCannonFired?.();
     firing = false;
     leave.disabled = false;
   }, IGNITION_MS);

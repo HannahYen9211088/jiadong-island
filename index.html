@@ -7,10 +7,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
-<link rel="stylesheet" href="style.css?v=3d-home">
+<link rel="stylesheet" href="style.css?v=clay-life1">
 <body>
 <section class="world" aria-label="茄苳島地圖">
-  <div class="map" id="map"><canvas id="village" aria-hidden="true"></canvas><canvas id="world" width="1350" height="1080" aria-label="茄苳社區步行地圖"></canvas></div>
+  <div class="map" id="map"><canvas id="village" aria-hidden="true"></canvas><canvas id="world" width="1350" height="1080" aria-label="茄苳社區步行地圖"></canvas><button type="button" class="pin" id="resident-chief" hidden>村長 吳家榮</button></div>
 </section>
 <span class="tag">彰化・大村鄉　｜　茄苳社區示意圖</span>
 
@@ -24,7 +24,7 @@
       <small class="carbide-note" id="carbide-note"></small>
     </section>
   </div>
-  <div class="hud-right"><button class="btn ghost account-trigger" id="account-open" type="button">登入帳號</button><button type="button" class="hud-card online-card" id="online-card" data-registration-key="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFoZHRtZmRva2JxY25zZXBmZWR6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MDUwMDAsImV4cCI6MjExMjM4MTAwMH0.u4NPs-M5jO6r3RJak_jsbr9LNbiexBBSAjS4CuEhSA0" data-url="https://qhdtmfdokbqcnsepfedz.supabase.co" data-key="sb_publishable_InAyEhupyDUMqv5c5euKNQ_nzdLj7Ae"><span class="online-dot" aria-hidden="true"></span><span>目前在線 <strong id="online-count">—</strong></span></button><button class="btn" id="light" type="button">切換傍晚</button></div>
+  <div class="hud-right"><button class="btn ghost account-trigger" id="account-open" type="button">登入帳號</button><button type="button" class="hud-card online-card online-connected" id="online-card" data-registration-key="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFoZHRtZmRva2JxY25zZXBmZWR6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MDUwMDAsImV4cCI6MjExMjM4MTAwMH0.u4NPs-M5jO6r3RJak_jsbr9LNbiexBBSAjS4CuEhSA0" data-url="https://qhdtmfdokbqcnsepfedz.supabase.co" data-key="sb_publishable_InAyEhupyDUMqv5c5euKNQ_nzdLj7Ae"><span class="online-dot" aria-hidden="true"></span><span>玩家在線 <strong id="online-count">—</strong></span><span id="local-count"></span></button><div class="day-controls"><button class="btn" id="bike" type="button" aria-pressed="false">🚲 騎單車</button><button class="btn" id="speed" type="button" aria-pressed="false" title="切換悠閒慢步 / 2× 快轉 (F)">⏩ 快轉</button><button class="btn" id="light" type="button">切換傍晚</button></div></div>
 </header>
 
 <dialog id="map-error" aria-labelledby="map-error-title" aria-describedby="map-error-info">
@@ -44,6 +44,26 @@
     <button type="button" class="round-btn" id="reset-view" aria-label="回到全圖" title="回到全圖">⌂</button>
   </div>
 </nav>
+<form class="chat-box" id="chat-box" hidden aria-label="輸入想說的話">
+  <div class="chat-row">
+    <input id="chat-input" type="text" maxlength="28" placeholder="想說什麼呢？（最多 28 字）" autocomplete="off">
+    <button type="submit" class="act-btn chat-send">送出</button>
+    <button type="button" class="act-btn chat-random" id="chat-random" title="隨機一句">🎲</button>
+    <button type="button" class="act-btn chat-close" id="chat-close" aria-label="關閉輸入">✕</button>
+  </div>
+  <div class="chat-presets" id="chat-presets" role="group" aria-label="快速常用語">
+    <button type="button" class="chat-chip">哈囉大家好！👋</button>
+    <button type="button" class="chat-chip">一起去放竹筒炮 🧨</button>
+    <button type="button" class="chat-chip">這裡動物好可愛 🐾</button>
+    <button type="button" class="chat-chip">有人要摘橘子嗎 🍊</button>
+  </div>
+</form>
+<div class="action-bar" id="action-bar" role="group" aria-label="快速互動">
+  <button type="button" class="act-btn" id="act-wave" title="揮手打招呼 (H)">👋 招呼</button>
+  <button type="button" class="act-btn" id="act-heart" title="送出愛心">❤️ 愛心</button>
+  <button type="button" class="act-btn" id="act-chat" title="輸入想說的話 (T)">💬 說話</button>
+  <button type="button" class="act-btn" id="act-bell" title="按單車鈴鐺 (B)">🔔 按鈴</button>
+</div>
 <p class="status" role="status" id="status"></p>
 <aside class="output-banner" id="output-banner" aria-label="拼貼輸出與照片牆">
   <div class="output-banner-text"><b id="output-banner-title"></b><span id="output-banner-note"></span></div>
@@ -56,11 +76,28 @@
 
 <div class="setup-wrap" id="setup" hidden>
   <section class="card" aria-labelledby="setup-title">
-    <h2 id="setup-title">捏出你的角色</h2><p class="tagline">慶典前夕，一場大風吹散了畫著茄苳島的迎賓圖。取個綽號，從活動中心出發，找回七片地方記憶。</p>
+    <h2 id="setup-title">捏出你的角色</h2><p class="tagline">慶典前夕，一場大風吹散了畫著茄苳島的迎賓圖。取個綽號，從活動中心出發，找回七片地方記憶。開局直接送你 150 個電土，馬上可以飛去放 15 次竹筒炮（鞭炮）！</p>
     <button class="btn wide" id="account-setup-open" type="button">登入或註冊</button>
     <div class="preview"><canvas id="portrait" width="260" height="260" aria-label="角色即時預覽"></canvas></div>
     <form id="character">
-      <div class="form-row"><label class="field" style="flex:2">綽號<input id="nickname" maxlength="16" placeholder="最多 16 字" required></label><label class="field">角色<select id="body"><option>男生</option><option>女生</option></select></label></div>
+      <div class="form-row"><label class="field" style="flex:2">綽號<input id="nickname" maxlength="16" placeholder="最多 16 字" required></label><label class="field human-option">人物外型<select id="body"><option>男生</option><option>女生</option></select></label></div>
+      <div class="character-species">
+        <label class="field">角色種類
+          <select id="species">
+            <option value="human">人物</option>
+            <option value="dog">狗狗</option>
+            <option value="cat">貓咪</option>
+            <option value="monkey">猴子</option>
+            <option value="capybara">水豚</option>
+            <option value="rabbit">兔子</option>
+            <option value="duck">小鴨</option>
+            <option value="squirrel">松鼠</option>
+            <option value="pig">小豬</option>
+            <option value="frog">青蛙</option>
+          </select>
+        </label>
+        <label class="field" id="animal-fur-field" hidden>毛色<input id="furColor" type="color" value="#d8a063"></label>
+      </div>
       <div class="customize" id="customize"></div>
       <p id="error" class="error" role="alert"></p>
       <button class="btn wide big" type="submit" id="enter">登上茄苳島</button>
@@ -96,10 +133,33 @@
 
 <dialog id="online-dialog" class="network-dialog" aria-labelledby="online-title">
   <div class="dialogue-box">
-    <h2 id="online-title">島上旅人</h2>
+    <h2 id="online-title">目前在線旅人</h2>
+    <p id="online-live-summary" class="online-live-summary"></p>
     <p id="online-status" role="status"></p>
     <ul class="online-list" id="online-list"></ul>
+    <div class="village-directory">
+      <h3 id="locals-title">島上旅人與動物</h3>
+      <p>點名字聊聊、送愛心或餵點心，最多可同時邀 3 隻動物陪你散步騎車！</p>
+      <div id="local-filters" role="group" aria-label="島民種類"></div>
+      <div id="local-list"></div>
+    </div>
     <form method="dialog" class="dialogue-actions"><button class="btn ghost">回到地圖</button></form>
+  </div>
+</dialog>
+
+<dialog id="resident-dialog" aria-labelledby="resident-name">
+  <div class="dialogue-box">
+    <canvas id="local-face" width="172" height="166" aria-hidden="true"></canvas>
+    <p class="eyebrow" id="resident-role"></p>
+    <h2 id="resident-name"></h2>
+    <p id="resident-note" aria-live="polite"></p>
+    <div class="local-actions">
+      <button class="btn" id="local-talk" type="button">打招呼</button>
+      <button class="btn" id="local-treat" type="button">送愛心</button>
+      <button class="btn" id="local-join" type="button">一起散步</button>
+      <button class="btn ghost" id="local-find" type="button">看位置</button>
+    </div>
+    <form method="dialog" class="dialogue-actions"><button class="btn ghost">繼續散步</button></form>
   </div>
 </dialog>
 
@@ -374,14 +434,19 @@
 <audio id="island-music" src="audio/island-breeze.wav" loop preload="none"></audio>
 <script src="landmarks.js?v=cannon-cost"></script>
 <script src="vendor/three.min.js"></script>
-<script src="village.js?v=3d-home"></script>
-<script src="island.js?v=3d-home"></script>
-<script src="orchard.js?v=3d-home"></script>
+<script src="characters.js?v=clay-life1"></script>
+<script src="vehicles.js?v=clay-life1"></script>
+<script src="figures.js?v=clay-life1"></script>
+<script src="neighbours.js?v=clay-life1"></script>
+<script src="residents.js?v=clay-life1"></script>
+<script src="village.js?v=clay-life1"></script>
+<script src="island.js?v=clay-life1"></script>
+<script src="orchard.js?v=clay-life1"></script>
 <script src="puzzle.js?v=3d-home"></script>
 <script src="checkin.js?v=photo-wall"></script>
 <script src="shop-sort.js?v=cannon-cost"></script>
 <script src="collage.js?v=photo-wall"></script>
 <script src="wall.js?v=photo-wall"></script>
-<script src="multiplayer.js?v=3d-home"></script>
+<script src="multiplayer.js?v=clay-life1"></script>
 </body>
 </html>
