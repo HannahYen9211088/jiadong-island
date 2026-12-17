@@ -10,7 +10,7 @@ const places = [
   {name:'淑女祠',type:'地方記憶',icon:'🪷',art:'shrine',x:460,y:403,info:'全名慈悲寺淑女祠，也稱十六仙姑廟。這裡供奉觀世音菩薩，也紀念1976年大村平交道事故中罹難的十六位女學生。',source:'https://www.bigmedia.com.tw/article/1750476614616'},
   {name:'竹筒炮島',type:'遊戲島',icon:'🚀',art:'cannon'}
 ];
-const cannonIsland=places.at(-1);
+const cannonIsland=places[places.length-1];
 
 const options = [
   ['hair','髮型',['短髮','鮑伯頭','長髮','丸子頭'],'頭髮顏色','#39291f'],
@@ -202,8 +202,19 @@ function goTo(place){
 function ellipse(c,x,y,rx,ry,color){
   c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill();
 }
+// 部分手機已支援 3D 地圖，卻沒有 Canvas 的 roundRect。
+function roundedPath(c,x,y,w,h,r){
+  if(c.roundRect) return c.roundRect(x,y,w,h,r);
+  r=Math.min(r,w/2,h/2);
+  c.moveTo(x+r,y);
+  c.arcTo(x+w,y,x+w,y+h,r);
+  c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r);
+  c.arcTo(x,y,x+w,y,r);
+  c.closePath();
+}
 function rect(c,x,y,w,h,r,color){
-  c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();
+  c.fillStyle=color;c.beginPath();roundedPath(c,x,y,w,h,r);c.fill();
 }
 function polygon(c,points,color,outline=false){
   c.fillStyle=color;c.beginPath();
@@ -221,7 +232,7 @@ function stroke(c,points,width,color){
 }
 
 function avatar(c,x,y,scale,a,direction,step){
-  if(a.species!=='human' && Object.hasOwn(speciesNames,a.species)){
+  if(a.species!=='human' && Object.prototype.hasOwnProperty.call(speciesNames,a.species)){
     animalAvatar(c,x,y,scale,a,direction,step);
     return;
   }
@@ -326,7 +337,7 @@ function avatar(c,x,y,scale,a,direction,step){
   if(a.chief){
     for(const side of [-1,1]){
       c.beginPath();
-      c.roundRect(faceX+side*6.2-5,-43,10,6.6,1.8);
+      roundedPath(c,faceX+side*6.2-5,-43,10,6.6,1.8);
       c.strokeStyle='#64646b';
       c.lineWidth=1.15;
       c.stroke();
@@ -468,7 +479,7 @@ const random=rng(7157);
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const walkable=document.createElement('canvas').getContext('2d');
 const onIsland=(island,x,y)=>walkable.isPointInPath(island.outline,x,y);
-const celebrationGround=islands.at(-1);
+const celebrationGround=islands[islands.length-1];
 const inCelebrationArea=(x,y)=>onIsland(celebrationGround,x,y);
 function touchesResident(x,y,fromX=player.x,fromY=player.y){
   if(typeof residents==='undefined') return false;
@@ -698,7 +709,7 @@ function setDestination(target,targetPlace){
       const side=origin.x<cannonIsland.x?-82:98;
       route.push({to:{x:side,y:origin.y}},{to:{x:side,y:172}},{to:{x:98,y:172}});
     }
-    route.push(...pathTo(route.at(-1)?.to||origin,targetPlace));
+    route.push(...pathTo(route[route.length-1]?.to||origin,targetPlace));
   }else if(!atCelebration && segmentBlocked(player,target)){
     route.push(...pathBetween(player,target));
   }

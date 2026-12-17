@@ -41,7 +41,7 @@ function visitorKey(){
 function cleanCharacter(data){
   if(typeof data?.nickname !== 'string' || !data.nickname.trim()) return;
   const character = {nickname:[...data.nickname.trim()].slice(0,16).join(''),body:data.body === '女生' ? '女生' : '男生'};
-  character.species = Object.hasOwn(speciesNames,data.species) ? data.species : 'human';
+  character.species = Object.prototype.hasOwnProperty.call(speciesNames,data.species) ? data.species : 'human';
   character.furColor = /^#[0-9a-f]{6}$/i.test(data.furColor) ? data.furColor : defaultFurColor;
   for(const [field,,choices,colorTitle,defaultColor] of options){
     character[field] = choices.includes(data[field]) ? data[field] : choices[0];

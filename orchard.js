@@ -201,8 +201,8 @@ function soundContext(){
   const Audio = window.AudioContext || window.webkitAudioContext;
   if(!Audio) return;
   try {
-    audio ??= new Audio();
-    if(audio.state === 'suspended') audio.resume().catch(() => {});
+    if(!audio || audio.state==='closed') audio = new Audio();
+    if(audio.state==='suspended' || audio.state==='interrupted') audio.resume().catch(() => {});
     return audio;
   } catch {}
 }
@@ -492,7 +492,16 @@ ignite.onclick = () => {
     byId('status').textContent = '竹筒炮島・發射成功！附近島民都在歡呼！';
     firing = false;
     leave.disabled = false;
-    fireworks.play(soundContext(), fireworksMode.value, () => {
+    fireworks.play(soundContext(), fireworksMode.value, completed => {
+      if(!completed){
+        // 播放途中兩種畫法都失敗才退回本次電土，主動離開仍算點火一次。
+        state = loadState() ?? state;
+        state.carbide += CANNON_COST;
+        state.fired = Math.max(0,state.fired-1);
+        save();
+        updateCarbide();
+        byId('status').textContent = cannonMessage.textContent = '煙火播放中斷，已退回 10 個電土。請再試一次。';
+      }
       fireworksMode.disabled = false;
       ignite.disabled = !cannonReady();
     });

@@ -77,7 +77,7 @@ function paintFace(a){
   }
   if(a.chief){
     for(const s of [-1,1]){
-      c.beginPath();c.roundRect(50+s*19-14.4,44,28.8,21.8,6);
+      c.beginPath();roundedPath(c,50+s*19-14.4,44,28.8,21.8,6);
       c.fillStyle='#77abbb1c';c.fill();c.strokeStyle='#403f46';c.lineWidth=2.5;c.stroke();
       stroke(c,[[50+s*33,50],[50+s*47,49]],2.4,'#403f46');
     }
