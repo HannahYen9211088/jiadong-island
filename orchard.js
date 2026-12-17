@@ -1,6 +1,6 @@
 'use strict';
 // 劍門果園：摘橘子競賽、電土、竹筒砲
-// 依賴 island.js 的 places、player、profile、hooks、islands、onIsland、links、project、camera、ellipse、rect、byId、active、crossing
+// 依賴 island.js 的 places、player、profile、hooks、islands、onIsland、project、camera、ellipse、rect、byId、active、crossing
 
 {
 const orchardKey = 'jiadong-island-orchard-v1';
@@ -88,7 +88,7 @@ function spawnCarbide(){
     if(!onIsland({outline}, x, y)) continue;
     if(Math.hypot(x - p.x, y - p.y) < 34) continue;               // 不要卡在建築裡
     if(Math.hypot(x - player.x, y - player.y) < 40) continue;     // 不要直接生在腳邊
-    if(links.some(l => Math.hypot(x - l.inner.x, y - l.inner.y) < 18 || Math.hypot(x - l.outer.x, y - l.outer.y) < 18)) continue;
+    if(Math.hypot(x - p.x, y - (p.y + 30)) < 18) continue;
     if(ground.some(g => Math.hypot(x - g.x, y - g.y) < 30)) continue;
     ground.push({x, y, born: performance.now()});
     return;
@@ -227,7 +227,7 @@ hooks.launchCannon = byId('cannon').onclick = () => {
     byId('status').textContent = '還差 ' + (CANNON_COST - state.carbide) + ' 個電土，就能飛往竹筒炮島。';
     return;
   }
-  if(islandAt(player.x, player.y) === cannonIsland) goTo(cannonIsland);
+  if(inCelebrationArea(player.x, player.y)) goTo(cannonIsland);
   else launchToCannonIsland();
 };
 

@@ -192,13 +192,7 @@ function renderPuzzle(){
 byId('journal-open').onclick = () => {
   if(!active() || crossing) return;
   keys.clear();
-  if(!illustration){
-    const originalCamera = {...camera};
-    Object.assign(camera, {angle:-.12,zoom:1});
-    drawWorld(0, true);
-    illustration = canvas.toDataURL('image/png');
-    Object.assign(camera, originalCamera);
-  }
+  if(!illustration)illustration=village.postcard();
   selectedPiece = undefined;
   feedback.textContent = '已找到 '+pieces.size+'／'+clues.length+' 片。';
   renderPuzzle();

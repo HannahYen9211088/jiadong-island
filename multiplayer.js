@@ -7,16 +7,23 @@ const accountForm = byId('account-form');
 const accountStatus = byId('account-status');
 const onlineDialog = byId('online-dialog');
 const {url,key,registrationKey} = onlineCard.dataset;
-const onlineRoom = 'jiadong-multiplayer-v1' + (location.protocol === 'file:' ? '-preview' : '');
+const onlineRoom = 'jiadong-village-walk-v1' + (location.protocol === 'file:' ? '-preview' : '');
 const browserKey = visitorKey();
+const sessionKey = globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2);
+const movementEvent = 'position';
 const peers = new Map();
 const sdk = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm';
 let client;
 let user;
 let presence;
 let rankChannel;
-let lastSent = '';
-let lastPublish = 0;
+let connectionVersion = 0;
+let lastPresence = '';
+let lastPosition = '';
+let lastCheck = 0;
+let lastBroadcast = 0;
+let onlineCount = null;
+let sessions = new Set();
 let joined = false;
 let rankRequest = 0;
 
@@ -50,6 +57,7 @@ function drawIdentity(){
 
 function updateAccountUI(){
   accountForm.hidden = !!user;
+  byId('account-close').hidden = !user;
   byId('account-card').hidden = !user;
   byId('account-open').textContent = user ? '我的遊戲身分證' : '登入帳號';
   byId('account-setup-open').textContent = user ? '我的遊戲身分證' : '登入或註冊';
@@ -58,10 +66,15 @@ function updateAccountUI(){
 }
 
 function showAccount(){
-  accountStatus.textContent = client ? '' : '正在連線，若持續無法登入請重新整理。';
+  if(user) accountStatus.textContent = '';
   updateAccountUI();
   keys.clear();
-  accountDialog.showModal();
+  if(!accountDialog.open) accountDialog.showModal();
+}
+accountDialog.addEventListener('cancel',event=>{if(!user) event.preventDefault();});
+const accountSubmitButtons = accountForm.querySelectorAll('button[type="submit"]');
+function setAccountReady(ready){
+  accountSubmitButtons.forEach(button=>button.disabled=!ready);
 }
 byId('account-open').onclick = byId('account-setup-open').onclick = showAccount;
 onlineCard.onclick = () => {
@@ -99,8 +112,14 @@ async function applyAccount(next){
   }else{
     playing = false;
     document.body.classList.remove('playing');
-    // 沒有雲端角色時，用這台裝置上次捏的造型預填。
-    showForm(cleanCharacter(saved.profile));
+    byId('explore').hidden = true;
+    if(user){
+      showForm(cleanCharacter(saved.profile));
+    }else{
+      byId('setup').hidden = true;
+      byId('status').textContent = '';
+      showAccount();
+    }
   }
   updateAccountUI();
   void joinPresence();
@@ -143,8 +162,8 @@ accountForm.addEventListener('submit',async event => {
     const {data,error} = await client.auth.signInWithPassword({email,password});
     if(error || !data.user) throw Error('登入失敗，請確認姓名與密碼。');
     await applyAccount(data.user);
-    accountStatus.textContent = profile ? '已登入。' : '已登入，關閉視窗後可捏角色。';
-    if(!profile) accountDialog.close();
+    accountDialog.close();
+    (profile ? byId('welcome') : byId('nickname')).focus({preventScroll:true});
   }catch(error){
     accountStatus.textContent = error.message || '連線失敗，請稍後再試。';
   }finally{
@@ -182,14 +201,29 @@ hooks.saveCharacter = async input => {
 function updateOnlineList(){
   const list = byId('online-list');
   list.replaceChildren();
+  const status = byId('online-status');
+  status.textContent = onlineCount === null
+    ? '多人連線暫時無法使用。'
+    : '點暱稱可把地圖移到對方的位置。';
   if(playing && profile){
     const self = document.createElement('li');
     self.textContent = profile.nickname+'（你）';
     list.append(self);
   }
-  for(const entry of peers.values()){
+  for(const [id,entry] of peers){
     const row = document.createElement('li');
-    row.textContent = entry.character.nickname;
+    const locate = document.createElement('button');
+    locate.type = 'button';
+    locate.className = 'online-locate';
+    locate.textContent = entry.character.nickname;
+    locate.setAttribute('aria-label','查看 '+entry.character.nickname+' 的位置');
+    locate.onclick = () => {
+      const latest = peers.get(id);
+      if(!latest || !village) return;
+      village.focusPlayer(latest.targetX,latest.targetY);
+      onlineDialog.close();
+    };
+    row.append(locate);
     list.append(row);
   }
   if(!list.children.length){
@@ -200,78 +234,145 @@ function updateOnlineList(){
 }
 
 function showCount(count){
+  const changed = onlineCount !== count;
+  onlineCount = count;
   byId('online-count').textContent = count === null ? '—' : count+' 人';
   onlineCard.classList.toggle('online-connected',count !== null);
-  if(onlineDialog.open) updateOnlineList();
+  if(changed && onlineDialog.open) updateOnlineList();
+}
+
+function clearPresence(){
+  joined = false;
+  lastPresence = '';
+  lastPosition = '';
+  sessions.clear();
+  peers.clear();
+  showCount(null);
+}
+
+function validPosition(data){
+  return Number.isFinite(data?.x) && data.x >= 0 && data.x <= 900
+    && Number.isFinite(data.y) && data.y >= 0 && data.y <= 720;
+}
+
+function receivePresence(state,ownKey){
+  const current = new Set();
+  let listChanged = false;
+  for(const [id,items] of Object.entries(state)){
+    for(const item of items){
+      if(typeof item.session === 'string') current.add(item.session);
+    }
+    if(id === ownKey) continue;
+    const sample = items.filter(item => item.character && validPosition(item))
+      .sort((a,b) => (b.joinedAt || 0) - (a.joinedAt || 0))[0];
+    const character = cleanCharacter(sample?.character);
+    const previous = peers.get(id);
+    if(!character || typeof sample.session !== 'string'){
+      listChanged = peers.delete(id) || listChanged;
+      continue;
+    }
+    if(previous?.session === sample.session){
+      listChanged ||= previous.character.nickname !== character.nickname;
+      previous.character = character;
+    }else{
+      peers.set(id,{session:sample.session,character,x:sample.x,y:sample.y,
+        targetX:sample.x,targetY:sample.y,facing:sample.facing,updatedAt:performance.now()});
+      listChanged = true;
+    }
+  }
+  for(const id of peers.keys()) if(!state[id]){
+    peers.delete(id);
+    listChanged = true;
+  }
+  // New listeners need a fresh position from players who are already standing still.
+  if([...current].some(session => !sessions.has(session))) lastPosition = '';
+  sessions = current;
+  showCount(state[ownKey]?.length ? Object.keys(state).length : null);
+  if(listChanged && onlineDialog.open) updateOnlineList();
 }
 
 async function joinPresence(){
   if(!client) return;
+  const version = ++connectionVersion;
   const previous = presence;
   const ownKey = user?.id || browserKey;
+  const joinedAt = Date.now();
   presence = undefined;
-  joined = false;
-  lastSent = '';
-  peers.clear();
-  showCount(null);
+  clearPresence();
   if(previous) await client.removeChannel(previous);
-  if(presence) return;
+  if(version !== connectionVersion) return;
   const channel = client.channel(onlineRoom,{config:{presence:{key:ownKey}}});
   presence = channel;
   channel.on('presence',{event:'sync'},() => {
-    if(presence !== channel) return;
-    const state = channel.presenceState();
-    const present = new Set();
-    for(const [id,items] of Object.entries(state)){
-      if(id === ownKey) continue;
-      const sample = items.filter(item => item.character && Number.isFinite(item.x) && Number.isFinite(item.y))
-        .sort((a,b) => (b.time || 0) - (a.time || 0))[0];
-      const character = cleanCharacter(sample?.character);
-      if(!character || sample.x < 0 || sample.x > 900 || sample.y < 0 || sample.y > 720) continue;
-      present.add(id);
-      const entry = peers.get(id) ?? {x:sample.x,y:sample.y};
-      Object.assign(entry,{targetX:sample.x,targetY:sample.y,character,facing:sample.facing === -1 ? -1 : 1});
-      peers.set(id,entry);
-    }
-    for(const id of peers.keys()) if(!present.has(id)) peers.delete(id);
-    showCount(state[ownKey]?.length ? Object.keys(state).length : null);
+    if(presence === channel && joined) receivePresence(channel.presenceState(),ownKey);
+  }).on('broadcast',{event:movementEvent},({payload}) => {
+    if(presence !== channel || !joined || !validPosition(payload)) return;
+    const entry = peers.get(payload.id);
+    if(!entry || entry.session !== payload.session) return;
+    entry.targetX = payload.x;
+    entry.targetY = payload.y;
+    entry.facing = payload.facing === -1 ? -1 : 1;
   }).subscribe(status => {
     if(presence !== channel) return;
-    joined = status === 'SUBSCRIBED';
-    lastSent = '';
-    if(joined) publishPosition();
-    else {peers.clear();showCount(null);}
+    if(status === 'SUBSCRIBED'){
+      joined = true;
+      publishPosition(performance.now(),ownKey,joinedAt);
+    }else clearPresence();
   });
+  hooks.onlineFrame = now => {
+    if(presence !== channel || !joined || now - lastCheck < 200) return;
+    lastCheck = now;
+    publishPosition(now,ownKey,joinedAt);
+  };
 }
 
-function publishPosition(){
-  if(!joined || !presence) return;
-  const position = playing && profile && byId('setup').hidden
-    ? {x:Math.round(player.x/3)*3,y:Math.round(player.y/3)*3,facing,character:cleanCharacter(profile)}
-    : {};
-  const signature = JSON.stringify(position);
-  if(signature === lastSent) return;
-  lastSent = signature;
+function publishPosition(now,ownKey,joinedAt){
   const channel = presence;
-  void channel.track({...position,time:Date.now()}).then(result => {
-    if(result !== 'ok' && presence === channel && lastSent === signature) lastSent = '';
-  }).catch(() => {
-    if(presence === channel && lastSent === signature) lastSent = '';
-  });
-}
+  const character = village && playing && profile && byId('setup').hidden
+    ? cleanCharacter(profile) : undefined;
+  const position = {
+    x:Math.round(player.x),y:Math.round(player.y),facing:facing === -1 ? -1 : 1
+  };
+  const metadata = JSON.stringify(character ?? null);
+  if(metadata !== lastPresence){
+    lastPresence = metadata;
+    lastPosition = '';
+    void channel.track({session:sessionKey,joinedAt,character,...(character ? position : {})})
+      .then(result => {
+        if(result !== 'ok' && presence === channel && lastPresence === metadata) lastPresence = '';
+      }).catch(() => {
+        if(presence === channel && lastPresence === metadata) lastPresence = '';
+      });
+    return;
+  }
 
-hooks.onlineFrame = now => {
-  if(now - lastPublish < 750) return;
-  lastPublish = now;
-  publishPosition();
-};
+  // Every update fans out to the room. Slow the send rate as more tabs subscribe.
+  const listeners = Math.max(sessions.size,1);
+  const interval = Math.max(350,1000 * listeners * listeners / 60);
+  if(!character || listeners < 2 || now - lastBroadcast < interval) return;
+  const signature = JSON.stringify(position);
+  if(signature === lastPosition && now - lastBroadcast < Math.max(15000,interval)) return;
+  lastPosition = signature;
+  lastBroadcast = now;
+  void channel.send({type:'broadcast',event:movementEvent,payload:{id:ownKey,session:sessionKey,...position}})
+    .then(result => {
+      if(result !== 'ok' && presence === channel && lastPosition === signature) lastPosition = '';
+    }).catch(() => {
+      if(presence === channel && lastPosition === signature) lastPosition = '';
+    });
+}
 
 hooks.onlineObjects = (context,now) => Array.from(peers.values(), entry => {
-  const moving = Math.hypot(entry.x-entry.targetX,entry.y-entry.targetY) > 3;
-  entry.x += (entry.targetX-entry.x)*.12;
-  entry.y += (entry.targetY-entry.y)*.12;
+  const distance = Math.hypot(entry.x-entry.targetX,entry.y-entry.targetY);
+  const moving = distance > 2;
+  const elapsed = Math.max(0,now-entry.updatedAt);
+  entry.updatedAt = now;
+  const step = reducedMotion || distance < 1 ? 1 : 1-Math.exp(-elapsed/160);
+  entry.x += (entry.targetX-entry.x)*step;
+  entry.y += (entry.targetY-entry.y)*step;
   return {x:entry.x,y:entry.y,draw(x,y){
-    avatar(context,x,y,.8*camera.zoom,entry.character,entry.facing,moving ? Math.sin(now/85) : 0);
+    if(x < -85 || x > map.clientWidth+85 || y < -35 || y > map.clientHeight+110*camera.zoom) return;
+    avatar(context,x,y,.8*camera.zoom,entry.character,entry.facing,moving && !reducedMotion ? Math.sin(now/85) : 0);
     context.font = '12px Huninn,sans-serif';
     context.textAlign = 'center';
     const w = context.measureText(entry.character.nickname).width + 14;
@@ -471,22 +572,34 @@ async function joinRanking(){
 async function setupMultiplayer(){
   const {createClient} = await import(sdk);
   client = createClient(url,key,{auth:{detectSessionInUrl:false}});
-  const {data} = await client.auth.getSession();
+  const {data,error} = await client.auth.getSession();
+  if(error) throw error;
   if(data.session?.user){
-    try { await applyAccount(data.session.user); }
-    catch(error){ accountStatus.textContent = error.message; await joinPresence(); }
+    try{
+      await applyAccount(data.session.user);
+      accountDialog.close();
+    }catch(error){
+      accountStatus.textContent = error.message;
+      await joinPresence();
+    }
   }else{
+    accountStatus.textContent = '';
     await joinPresence();
   }
+  setAccountReady(true);
   hooks.refreshRankings();
   setInterval(() => {
     if(!document.hidden && (byId('orchard').open || byId('shop-sort').open)) hooks.refreshRankings();
   },5000);
 }
 
-if(url && key) setupMultiplayer().catch(() => {
+if(village){
+  setAccountReady(false);
+  accountStatus.textContent = '正在確認登入狀態…';
+  showAccount();
+}
+if(village && url && key) setupMultiplayer().catch(() => {
   showCount(null);
   accountStatus.textContent = '目前無法連上登入與排行榜服務。';
-  byId('error').textContent = '目前連不上登入服務，請確認網路後重新整理。';
 });
 }

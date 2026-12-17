@@ -13,15 +13,10 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}input{user-
 h1,h2,p{margin:0}[hidden]{display:none!important}
 :focus-visible{outline:3px solid #4aa3c4;outline-offset:2px}
 
-/* ---------- 地圖：滿版，海的顏色延伸到畫面邊緣 ---------- */
+/* 滿版 3D 場景與角色圖層 */
 .world{position:fixed;inset:0;overflow:hidden}
-.map{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100dvh * 1.25));aspect-ratio:900/720;isolation:isolate}
-/* 直式手機：把島放大一點，四周的海裁掉 */
-@media(max-aspect-ratio:3/4){.map{width:min(108vw,calc(100dvh * 1.25));top:46%}}
-/* 地圖邊緣淡出，跟背景的海接在一起 */
-.map canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(transparent,#000 7%,#000 93%,transparent);-webkit-mask-composite:source-in;
-  mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(transparent,#000 7%,#000 93%,transparent);mask-composite:intersect}
+.map{position:absolute;inset:0;isolation:isolate}
+.map canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .map canvas.dragging{cursor:grabbing}
 
 /* 景點名牌：浮在島上的圓角小標籤 */
@@ -290,7 +285,7 @@ dialog.puzzle-dialog{width:min(600px,calc(100vw - 24px));margin:auto;max-height:
   --mint:#a9c965;--mint-dark:#496133;--sun:#ffcb68;--sun-dark:#ad723b;--coral:#e68979;--sky:#9bcedb;
   --shadow:0 3px 0 #634530,0 6px 12px #5c422233;
 }
-body{background:#91cddd}
+body{background:#b5c885}
 .brand,.player,.transport-key,.help,.spot,.round-btn,.card,.dialogue-box{border:2px solid #604333}
 .brand{background:#f8e4b4;box-shadow:var(--shadow)}
 .brand h1{color:var(--ink);font-weight:700}
@@ -453,12 +448,7 @@ body{background:#91cddd}
 
 .account-trigger,.online-card{pointer-events:auto}
 .account-trigger{min-height:32px;padding:4px 12px;font-size:13px}
-/* 3D 多人版入口 */
-.setup-entry-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
-.btn.launch-3d{background:#d8eed1;border-color:#497652;box-shadow:0 3px 0 #82a77e;text-decoration:none;padding-inline:10px}
-@media(hover:hover){.btn.launch-3d:hover{background:#c6e5bc}}
-.hud-right .launch-3d{pointer-events:auto;min-height:36px;font-size:13px}
-body:has(#setup:not([hidden])) .hud-right .launch-3d{visibility:hidden}
+#account-setup-open{margin-top:8px}
 .online-card{display:flex;align-items:center}
 dialog.network-dialog{width:min(480px,calc(100vw - 22px));max-height:calc(100dvh - 22px);margin:auto;overflow:auto;border-radius:24px}
 .network-dialog .dialogue-box{padding:18px;border-radius:24px}
@@ -467,7 +457,12 @@ dialog.network-dialog{width:min(480px,calc(100vw - 22px));max-height:calc(100dvh
 .player-id{display:flex;align-items:center;gap:12px;margin:12px 0;padding:8px;border:2px solid #624532;border-radius:16px;background:#f7e5b7;overflow-wrap:anywhere}
 .player-id canvas{width:45%;height:auto;background:#fff7e4;border-radius:10px}
 .player-id h3{margin:2px 0;color:#4c6133}
-.online-list{padding-inline-start:25px}
+#online-status{margin-block:6px 14px;font-size:14px}
+.online-list{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:5px}
+.online-list li{overflow-wrap:anywhere}
+.online-locate{width:100%;min-height:44px;padding:6px 12px;text-align:left;color:var(--ink);
+  background:#fff1c7;border:1.5px solid #bc9566;border-radius:12px;cursor:pointer}
+.online-locate:hover,.online-locate:focus-visible{background:#ffe3a0}
 #shop-time{font-variant-numeric:tabular-nums;font-size:14px}
 #shop-ranking{margin:8px 0;padding:6px 9px;background:#f4e9ce;border-radius:8px}
 #shop-ranking summary{cursor:pointer}
@@ -479,8 +474,57 @@ dialog.network-dialog{width:min(480px,calc(100vw - 22px));max-height:calc(100dvh
 }
 #cannon-fired-count{font-variant-numeric:tabular-nums}
 
-/* ---------- v0.5.0 現場拍照打卡 ---------- */
-.visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* 大村社區立體導覽 */
+#map-error{margin:auto;width:min(400px,calc(100vw - 32px))}
+#map-error::backdrop{background:#4e5938a8}
+#map-error-info{margin:12px 0 20px}
+#village{pointer-events:none}
+.spatial .pin{padding:3px 11px 3px 8px;font-size:14px;border:2px solid #513a2c;border-radius:11px;box-shadow:0 3px 0 #604531,0 6px 8px #60453136}
+.spatial .pin:after{content:'';position:absolute;left:calc(50% - 4px);bottom:-6px;width:8px;height:8px;transform:rotate(45deg);background:inherit;border-right:2px solid #513a2c;border-bottom:2px solid #513a2c}
+.spatial .pin:hover{background:#ffd36e}
+.hud{inset:calc(16px + var(--safe-t)) 16px auto}
+.hud-right{gap:10px}
+.hud-right button{pointer-events:auto}
+.brand{padding:8px 18px 8px 9px;gap:12px;background:#fff4da}
+.brand .badge{background:#ba5334;border-radius:10px;box-shadow:0 2px 0 #743c23}
+.brand h1{font-size:24px}
+.tag{top:calc(16px + var(--safe-t));padding:6px 14px;background:#fff7dfdb;color:#664533}
+.camera{position:fixed;z-index:11;right:16px;bottom:calc(17px + var(--safe-b));gap:8px}
+#light{min-height:36px;font-size:14px;background:#ffe3a0;border-radius:20px;padding:6px 12px}
+.dock{right:78px}
+#setup .card{max-height:calc(100dvh - 32px);overflow:auto}
+@media(max-width:720px){
+ .hud{inset:calc(9px + var(--safe-t)) 9px auto}
+ .tag{top:calc(85px + var(--safe-t));bottom:auto;font-size:11px}
+ .playing .tag{display:none}
+ .brand{padding:5px 12px 5px 5px;gap:6px}
+ .brand h1{font-size:18px}
+ .hud-right{gap:6px}
+ .camera{right:8px;bottom:calc(12px + var(--safe-b));gap:6px}
+ .camera .round-btn{width:37px;height:37px}
+ .spatial .pin{padding:1px 6px 1px 4px;line-height:17px;font-size:11px;gap:3px;border-radius:9px;border-width:1.5px;box-shadow:0 2px 0 #604531}
+ .spatial .pin:before{width:6px;height:6px}
+ .spatial .pin:after{width:5px;height:5px;left:calc(50% - 3px);bottom:-4px}
+ .dock{right:49px;flex-direction:column;align-items:stretch}
+ .side{flex-direction:row;gap:4px}
+ .side .btn{min-height:39px;padding:4px 7px;font-size:12px;flex:1}
+ .side .round-btn{width:36px;height:36px;font-size:17px}
+ .status{bottom:calc(145px + var(--safe-b))}
+ .tag{left:12px;transform:none;top:calc(65px + var(--safe-t));padding:4px 8px}
+}
+@media(max-height:530px){
+ .camera{flex-direction:row;right:8px;bottom:8px}
+ .camera .round-btn{width:34px;height:34px;font-size:16px}
+ .playing .camera{bottom:96px}
+ .playing .dock{right:6px;flex-direction:row}
+ .playing .side{flex-direction:column;gap:3px}
+ .side .btn{min-height:30px;padding:4px 8px}
+}
+@media(max-width:720px){
+  .side .btn{font-size:clamp(10px,3.1vw,13px);padding-inline:3px;white-space:nowrap}
+  #journal-open{flex:1.15}
+}
+
 .task-steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;padding:0;list-style:none;counter-reset:step}
 .task-steps li{counter-increment:step;padding:2px 10px;border:1px solid #ab895d;border-radius:999px;background:#fff8e6;font-size:.82rem;color:var(--ink-soft)}
 .task-steps li::before{content:counter(step) '. '}
@@ -614,3 +658,5 @@ dialog.photo-wall.exhibit::backdrop{background:#f4ecd6}
 .photo-wall.exhibit .wall-exit{display:block;position:fixed;right:18px;bottom:18px;min-height:36px;padding:5px 14px;font-size:14px;opacity:.25}
 .photo-wall.exhibit .wall-exit:hover,.photo-wall.exhibit .wall-exit:focus-visible{opacity:1}
 @media(max-width:560px){.wall-grid{columns:2 140px}.wall-spot .wall-grid{columns:3 90px}.wall-controls .btn{min-height:36px;padding:4px 10px;font-size:13px}}
+
+#account-dialog input{font-size:16px}

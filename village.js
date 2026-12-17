@@ -860,7 +860,7 @@ function createMapView(model){
       return {p,d:Math.hypot(x-px,y-py)};
     }).sort((a,b)=>a.d-b.d)[0];
     const near=hit.d<Math.max(17,36*camera.zoom);
-    if(!active()){if(near&&!playing)goTo(hit.p);return;}
+    if(!active())return;
     const target=fromScreen(x,y);
     const item=hooks.objects(ctx,performance.now()).find(o=>{
       const [sx,sy]=project(o.x,o.y,10);
