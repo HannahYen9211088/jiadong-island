@@ -46,7 +46,7 @@ function savePuzzle(){
 const puzzleComplete = () => placed.size === clues.length;
 
 function updateJournalButton(){
-  byId('journal-open').textContent = '我的旅遊拼圖 '+pieces.size+'／'+clues.length;
+  byId('journal-count').textContent = pieces.size+'／'+clues.length;
 }
 updateJournalButton();
 
@@ -198,5 +198,6 @@ byId('journal-open').onclick = () => {
   renderPuzzle();
   hooks.renderAlbum(byId('checkin-album'));
   journal.showModal();
+  journal.scrollTop = 0;
 };
 }

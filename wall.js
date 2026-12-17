@@ -1,62 +1,34 @@
 'use strict';
 
-// 首頁的「可以輸出」標示，以及照片牆：展示大家分享的景點照片與拼貼作品。
+// 旅遊拼圖內的景點照片進度與照片牆。
 // 景點照片要玩家自己勾選才會放上照片牆；拼貼作品沿用儲存時的「分享」勾選。
 {
-const banner = byId('output-banner');
-const bannerTitle = byId('output-banner-title');
-const bannerNote = byId('output-banner-note');
-const bannerToggle = byId('output-banner-toggle');
 const wallDialog = byId('photo-wall');
 const content = byId('wall-content');
 const wallStatus = byId('wall-status');
 const summary = byId('wall-summary');
 const shareBoxes = [...document.querySelectorAll('.wall-share-toggle')];
-const foldKey = 'jiadong-output-banner-v1';
 const spotName = index => places[index]?.name ?? '景點';
 
-// ---------- 首頁標示 ----------
-// 收起的是哪個階段就記哪個；集滿七張時會重新大大地跳出來。
-function bannerStage(){
-  return hooks.checkinPhotos().length >= checkinTotal ? 'done' : 'progress';
-}
-
-function updateBanner(){
+// 照片和拼圖片的數量可能不同，地圖按鈕只用顏色與勾號提示集滿照片。
+function updateJournalPhotos(){
   const count = hooks.checkinPhotos().length;
-  const stage = bannerStage();
-  let folded = false;
-  try { folded = localStorage.getItem(foldKey) === stage; } catch {}
-  banner.classList.toggle('done', stage === 'done');
-  banner.classList.toggle('folded', folded);
-  bannerTitle.textContent = stage === 'done'
+  const complete = count >= checkinTotal;
+  byId('journal-open').classList.toggle('photos-ready',complete);
+  byId('journal-check').hidden = !complete;
+  const status = byId('journal-photo-status');
+  status.classList.toggle('complete',complete);
+  status.textContent = complete
     ? '🎉 七個景點的照片都到齊了！'
-    : '📸 景點照片 '+count+'／'+checkinTotal;
-  bannerNote.textContent = stage === 'done'
-    ? '現在可以把照片排成拼貼作品，列印帶回家，也能放上照片牆和大家一起看。'
-    : '每個景點上傳一張照片，集滿七張就能輸出拼貼作品、列印帶回家。';
-  bannerToggle.textContent = folded ? '+' : '−';
-  bannerToggle.setAttribute('aria-expanded', String(!folded));
-  bannerToggle.setAttribute('aria-label', folded ? '展開標示' : '收起標示');
-  bannerToggle.title = folded ? '展開標示' : '收起標示';
+    : '景點照片 '+count+'／'+checkinTotal;
 }
-
-bannerToggle.onclick = () => {
-  const folded = banner.classList.contains('folded');
-  try {
-    if(folded) localStorage.removeItem(foldKey);
-    else localStorage.setItem(foldKey, bannerStage());
-  } catch {}
-  updateBanner();
-};
-byId('output-banner-collage').onclick = () => hooks.openCollage();
-byId('output-banner-wall').onclick = () => openWall();
 
 const photoAdded = hooks.photoAdded;
 hooks.photoAdded = index => {
   photoAdded(index);
-  updateBanner();
+  updateJournalPhotos();
 };
-updateBanner();
+updateJournalPhotos();
 
 // ---------- 照片牆 ----------
 let filter = 'all';
@@ -227,7 +199,7 @@ byId('journal-open').addEventListener('click', () => { void syncShare(); });
 const accountChanged = hooks.accountChanged;
 hooks.accountChanged = () => {
   accountChanged();
-  updateBanner();
+  updateJournalPhotos();
   void syncShare();
   if(wallDialog.open) void load(true);
 };

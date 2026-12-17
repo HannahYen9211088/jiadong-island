@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
-<link rel="stylesheet" href="style.css?v=photos2">
+<link rel="stylesheet" href="style.css?v=journal1">
 <body>
 <section class="world" aria-label="茄苳島地圖">
   <div class="map" id="map"><canvas id="village" aria-hidden="true"></canvas><canvas id="world" width="1350" height="1080" aria-label="茄苳社區步行地圖"></canvas><button type="button" class="pin" id="resident-chief" hidden>村長 吳家榮</button></div>
@@ -35,7 +35,14 @@
   </div>
 </dialog>
 <nav class="dock" aria-label="景點與視角">
-  <div class="side"><button class="btn" id="journal-open" type="button">我的旅遊拼圖</button><button type="button" class="btn cannon-btn" id="cannon" aria-disabled="true">飛往竹筒炮島</button><button type="button" class="round-btn" id="edit" title="更換造型" aria-label="更換造型">👕</button></div>
+  <div class="side">
+    <button class="btn" id="journal-open" type="button" aria-haspopup="dialog" aria-controls="journal">
+      <span>我的旅遊拼圖 <span id="journal-count"></span></span>
+      <span class="journal-hint"><span id="journal-check" hidden>✓</span> 做照片拼貼</span>
+    </button>
+    <button type="button" class="btn cannon-btn" id="cannon" aria-disabled="true">飛往竹筒炮島</button>
+    <button type="button" class="round-btn" id="edit" title="更換造型" aria-label="更換造型">👕</button>
+  </div>
   <div class="spots" id="spots" aria-label="景點清單"></div>
   <div class="camera" role="group" aria-label="地圖視角">
     <button type="button" class="round-btn" id="game-sound" aria-label="遊戲聲音" aria-pressed="true" title="關閉音樂與音效">🔊</button>
@@ -65,14 +72,6 @@
   <button type="button" class="act-btn" id="act-bell" title="按單車鈴鐺 (B)">🔔 按鈴</button>
 </div>
 <p class="status" role="status" id="status"></p>
-<aside class="output-banner" id="output-banner" aria-label="拼貼輸出與照片牆">
-  <div class="output-banner-text"><b id="output-banner-title"></b><span id="output-banner-note"></span></div>
-  <div class="output-banner-actions">
-    <button type="button" class="btn" id="output-banner-collage">🖼️ 做拼貼・列印</button>
-    <button type="button" class="btn ghost" id="output-banner-wall">📸 照片牆</button>
-    <button type="button" class="round-btn output-banner-toggle" id="output-banner-toggle" aria-expanded="true" aria-label="收起標示" title="收起標示">−</button>
-  </div>
-</aside>
 
 <div class="setup-wrap" id="setup" hidden>
   <section class="card" aria-labelledby="setup-title">
@@ -258,7 +257,17 @@
 </dialog>
 <dialog id="journal" class="puzzle-dialog" aria-labelledby="journal-title">
   <div class="dialogue-box">
-    <h2 id="journal-title">我的旅遊拼圖</h2>
+    <div class="journal-heading">
+      <h2 id="journal-title">我的旅遊拼圖</h2>
+      <form method="dialog"><button class="round-btn" aria-label="關閉旅遊拼圖，回到地圖">✕</button></form>
+    </div>
+    <section class="journal-photos" aria-labelledby="journal-photo-status">
+      <p id="journal-photo-status" role="status"></p>
+      <div class="journal-actions">
+        <button class="btn" id="collage-open" type="button">做拼貼・列印</button>
+        <button class="btn ghost" id="wall-open" type="button">照片牆</button>
+      </div>
+    </section>
     <details id="field-story">
       <summary>茄苳尋跡・一份來自地方的歡迎禮</summary>
       <p>小旅人，歡迎來到茄苳。慶典前夕，一陣大風吹散了居民為你準備的迎賓圖。從活動中心出發，讀讀七個地方的故事，解開線索，再上傳一張每個地方的照片，把圖一片片找回來。</p>
@@ -272,8 +281,6 @@
       <button class="btn ghost" type="button" id="album-retry" hidden>重試上傳</button>
       <label class="collage-share"><input type="checkbox" class="wall-share-toggle">把我的景點照片放上「照片牆」</label>
     </details>
-    <button class="btn wide" id="collage-open" type="button">🖼️ 拼貼作品：排版・列印・看大家的作品</button>
-    <button class="btn ghost wide" id="wall-open" type="button">📸 照片牆：大家的景點照片與拼貼作品</button>
     <details id="grape-story">
       <summary>地方故事・茄苳社區巨峰葡萄園</summary>
       <p>大村氣候溫暖乾燥、土質鬆軟肥沃。在茄苳路一、二段與松槐路一帶，可以看見葡萄園與溫室棚架。巨峰葡萄一年有兩個主要產季，夏果約在 5 月底至 7 月初，冬果約在 12 月底至隔年 1 月。</p>
@@ -451,11 +458,11 @@
 <script src="island.js?v=fireworks1"></script>
 <script src="fireworks.js?v=fireworks2"></script>
 <script src="orchard.js?v=fireworks2"></script>
-<script src="puzzle.js?v=3d-home"></script>
+<script src="puzzle.js?v=journal1"></script>
 <script src="checkin.js?v=photos2"></script>
 <script src="shop-sort.js?v=cannon-cost"></script>
 <script src="collage.js?v=photos2"></script>
-<script src="wall.js?v=photos2"></script>
+<script src="wall.js?v=journal1"></script>
 <script src="multiplayer.js?v=photos2"></script>
 </body>
 </html>

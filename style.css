@@ -252,7 +252,8 @@ dialog .og-hint{font-size:14px;color:var(--ink-soft);line-height:1.5}
 #game-sound[aria-pressed="true"]{background:#eaf6e4}
 .pin[data-art="cannon"]{background:#fff0a1}
 
-#journal-open{pointer-events:auto;background:#fff1be;white-space:nowrap;font-size:13px}
+#journal-open{pointer-events:auto;flex-direction:column;gap:1px;line-height:1.2;padding:5px 12px;white-space:nowrap;font-size:13px}
+.journal-hint{font-size:12px;font-weight:700;color:#643023}
 .memory-clue{margin-top:12px;padding:12px;background:#f1ecd7;border-radius:16px}
 .memory-clue h3,.puzzle-dialog h3{margin:0;color:var(--mint-dark)}
 .memory-clue p{font-size:.92rem}
@@ -305,6 +306,8 @@ body{background:#b5c885}
 .btn.ghost{background:#fffaf0;box-shadow:0 3px 0 #d2ac80}
 .btn:disabled{opacity:.57;cursor:default}
 #journal-open{background:#f3a99b}
+#journal-open.photos-ready{background:#ffdc78}
+#journal-open.photos-ready .journal-hint{color:#405625}
 #cannon{background:#e9ddbf}
 #cannon[aria-disabled=true]{box-shadow:0 2px 0 #aa9176}
 #cannon.is-ready{background:#d7e787;box-shadow:0 3px 0 #708044;animation:rocket-ready 1.55s ease-in-out infinite}
@@ -334,7 +337,6 @@ body{background:#b5c885}
 @media(max-width:560px){
   .story-art img{max-height:36dvh}
   .og-tree{aspect-ratio:1}
-  #journal-open{max-width:122px;padding-inline:8px;white-space:normal}
   .spot{width:64px}
 }
 
@@ -524,7 +526,8 @@ dialog.network-dialog{width:min(480px,calc(100vw - 22px));max-height:calc(100dvh
 }
 @media(max-width:720px){
   .side .btn{font-size:clamp(10px,3.1vw,13px);padding-inline:3px;white-space:nowrap}
-  #journal-open{flex:1.15}
+  #journal-open{flex:1.15;font-size:clamp(11px,3.2vw,13px);padding:3px 4px}
+  .journal-hint{font-size:clamp(11px,3vw,12px)}
 }
 
 .task-steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;padding:0;list-style:none;counter-reset:step}
@@ -550,7 +553,13 @@ dialog.network-dialog{width:min(480px,calc(100vw - 22px));max-height:calc(100dvh
 .album-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .album-card figcaption{margin-top:3px;line-height:1.25}
 /* ---------- 拼貼作品：四格版型排版、作品牆、列印 ---------- */
-#collage-open{margin:8px 0 4px}
+.journal-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.journal-heading .round-btn{width:38px;height:38px;font-size:16px}
+.journal-photos{margin:8px 0 12px}
+#journal-photo-status{font-size:15px;font-weight:700;color:#425732;line-height:1.4}
+#journal-photo-status.complete{color:#804416}
+.journal-actions{display:grid;grid-template-columns:3fr 2fr;gap:8px;margin-top:7px}
+.journal-actions .btn{font-size:15px;padding:6px 8px}
 dialog.collage-dialog{width:min(1000px,calc(100vw - 20px))}
 .collage-tabs{display:flex;gap:8px;margin:10px 0}
 .collage-tabs .btn{min-height:40px;padding:6px 18px}
@@ -605,27 +614,6 @@ dialog.print-setup{width:min(760px,calc(100vw - 20px))}
 .print-custom input{width:5em}
 .print-options .fine{margin:0;text-align:left}
 @media(max-width:760px){.print-setup-layout{grid-template-columns:1fr}}
-/* 首頁輸出標示：集滿七張景點照片就大大提示可以做拼貼、列印 */
-.output-banner{position:fixed;z-index:10;left:50%;top:calc(40px + var(--safe-t));transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:max-content;max-width:min(620px,calc(100vw - 380px));padding:8px 10px 8px 16px;background:var(--paper);border:2px solid #604333;border-radius:20px;box-shadow:var(--shadow);pointer-events:auto}
-.output-banner-text{display:flex;flex-direction:column;min-width:0;line-height:1.35}
-.output-banner-text b{font-size:15px}
-.output-banner-text span{font-size:12.5px;color:var(--ink-soft)}
-.output-banner-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
-.output-banner .btn{min-height:36px;padding:5px 12px;font-size:14px;white-space:nowrap}
-.output-banner .output-banner-toggle{width:32px;height:32px;font-size:18px;flex-shrink:0}
-.output-banner.done{flex-wrap:wrap;justify-content:center;max-width:min(680px,calc(100vw - 380px));padding:14px 16px 14px 22px;background:linear-gradient(150deg,#fff6cf,#ffd76a);animation:banner-glow 2.4s ease-in-out infinite}
-.output-banner.done .output-banner-text{text-align:center}
-.output-banner.done .output-banner-text b{font-size:24px;letter-spacing:.04em}
-.output-banner.done .output-banner-text span{font-size:14.5px;color:var(--ink)}
-.output-banner.done .btn{min-height:44px;padding:7px 18px;font-size:16px}
-.output-banner.folded{flex-wrap:nowrap;padding:4px 5px 4px 14px;animation:none}
-.output-banner.folded .output-banner-text span,.output-banner.folded .output-banner-actions .btn{display:none}
-.output-banner.folded.done .output-banner-text b{font-size:15px}
-@keyframes banner-glow{0%,100%{box-shadow:var(--shadow),0 0 0 0 rgba(255,200,60,.55)}50%{box-shadow:var(--shadow),0 0 0 10px rgba(255,200,60,0)}}
-body:not(.playing) .output-banner{visibility:hidden}
-@media(max-width:900px){.output-banner,.output-banner.done{left:10px;right:10px;transform:none;width:auto;max-width:none;top:calc(182px + var(--safe-t));flex-wrap:wrap;justify-content:center}.output-banner.folded{left:auto;right:10px}}
-@media(max-width:560px){.output-banner,.output-banner.done{left:6px;right:6px;top:calc(128px + var(--safe-t));gap:8px;padding:8px 8px 8px 12px}.output-banner.done .output-banner-text b{font-size:19px}.output-banner.done .output-banner-text span{font-size:13px}.output-banner.done .btn{min-height:40px;padding:5px 12px;font-size:14.5px}.output-banner.folded{left:auto;right:6px}}
-#wall-open{margin:4px 0}
 /* 照片牆：大家分享的景點照片與拼貼作品；展示模式全螢幕自動捲動 */
 dialog.photo-wall{width:min(1180px,calc(100vw - 20px))}
 .wall-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
@@ -733,7 +721,6 @@ body:not(.playing) .action-bar,body:not(.playing) .chat-box{display:none}
 }
 @media(min-width:721px){.status{bottom:calc(115px + var(--safe-b))}}
 @media(max-width:560px){
-  .output-banner,.output-banner.done{top:calc(151px + var(--safe-t))}
   .hud-left{max-width:51%}
   .player{max-width:100%}
   .player h2{max-width:100%}
