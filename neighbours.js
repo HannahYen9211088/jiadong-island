@@ -351,28 +351,30 @@ function stepResidents(simDt,simNow){
     // Gentle predictive steering so approaching walkers smoothly arc around each other
     let steerX=0, steerY=0, slowFactor=1;
     const lookDist=58;
-    for(const other of residents){
+    // Include the player in the same steering pass so an idle player
+    // doesn't pin a walker coming straight towards them.
+    const count=residents.length+(playing&&!crossing?1:0);
+    for(let i=0;i<count;i++){
+      const other=i===residents.length?player:residents[i];
       if(other===entry) continue;
       const dx=entry.x-other.x, dy=entry.y-other.y;
       if(Math.abs(dx)>lookDist||Math.abs(dy)>lookDist) continue;
       const d=Math.hypot(dx,dy);
-      const minSep=entry.radius+other.radius+18;
+      const minSep=entry.radius+(other===player?40:other.radius+18);
       if(d>=minSep||d<.01) continue;
       const w=(minSep-d)/minSep;
-      steerX+=(dx/d)*w*.85;
-      steerY+=(dy/d)*w*.85;
-      // If directly ahead, gently slow down while curving past
-      const ahead=(-dx)*dirX+(-dy)*dirY;
-      if(ahead>0 && d<minSep*.72) slowFactor=Math.min(slowFactor,.45);
-    }
-    if(playing&&!crossing){
-      const dx=entry.x-player.x, dy=entry.y-player.y;
-      const d=Math.hypot(dx,dy);
-      const minSep=entry.radius+24+16;
-      if(d<minSep && d>.01){
-        const w=(minSep-d)/minSep;
-        steerX+=(dx/d)*w*1.1;
-        steerY+=(dy/d)*w*1.1;
+      const repel=w*(other===player?1.1:.85);
+      steerX+=(dx/d)*repel;
+      steerY+=(dy/d)*repel;
+      // Radial repulsion alone cancels out in a head-on encounter.
+      // Both keep right when aligned, then continue on their nearer side.
+      const ahead=-dx*dirX-dy*dirY;
+      if(ahead>0){
+        const side=dy*dirX-dx*dirY;
+        const turn=(side<0?-1:1)*w*2*(ahead/d);
+        steerX-=dirY*turn;
+        steerY+=dirX*turn;
+        if(d<minSep*.72) slowFactor=Math.min(slowFactor,.45);
       }
     }
 

@@ -481,25 +481,39 @@ const walkable=document.createElement('canvas').getContext('2d');
 const onIsland=(island,x,y)=>walkable.isPointInPath(island.outline,x,y);
 const celebrationGround=islands[islands.length-1];
 const inCelebrationArea=(x,y)=>onIsland(celebrationGround,x,y);
-function touchesResident(x,y,fromX=player.x,fromY=player.y){
-  if(typeof residents==='undefined') return false;
-  const pr=riding?19:16;
+function blockingResident(x,y){
   for(const r of residents){
     if(r.x===undefined||isFollowingPet(r)) continue;
-    const min=pr+(r.radius||16);
-    const nextDist=Math.hypot(x-r.x,y-r.y);
-    if(nextDist>=min*.84) continue;
-    const curDist=Math.hypot(fromX-r.x,fromY-r.y);
-    // Allow moving away or tangent so the player can never get trapped beside a passing cyclist
-    if(nextDist<curDist-.05) return true;
+    const min=(riding?21:18)+(r.radius||16);
+    const next=Math.hypot(x-r.x,y-r.y);
+    if(next<min && next<Math.hypot(player.x-r.x,player.y-r.y)) return r;
   }
-  return false;
 }
-function canWalk(x,y,ignorePeople=false){
+function clearTerrain(x,y){
   return x>=-115&&x<=1015&&y>=-100&&y<=825
     &&inCelebrationArea(x,y)===inCelebrationArea(player.x,player.y)
-    &&!isBlocked(x,y,riding?8:5)
-    &&(ignorePeople||!touchesResident(x,y));
+    &&!isBlocked(x,y,riding?8:5);
+}
+function canWalk(x,y){
+  return clearTerrain(x,y)&&!blockingResident(x,y);
+}
+
+// Move along the nearer tangent. If the passage is too narrow, people
+// yield priority to the player, but terrain is always solid.
+function walkPastResident(x,y){
+  const other=blockingResident(x,y);
+  if(!other) return {x,y};
+  const dx=x-player.x, dy=y-player.y;
+  const rx=other.x-player.x, ry=other.y-player.y;
+  const d=Math.hypot(rx,ry);
+  const step=Math.hypot(dx,dy);
+  if(!d || !step) return {x,y};
+  // An occupied waypoint cannot be reached by circling its occupant.
+  if(destination && Math.hypot(destination.to.x-other.x,destination.to.y-other.y)<d) return {x,y};
+  const side=rx*dy-ry*dx>=0?1:-1;
+  const ax=player.x-side*ry*step/d, ay=player.y+side*rx*step/d;
+  if(canWalk(ax,ay)) return {x:ax,y:ay};
+  return {x,y};
 }
 const plants=[];
 const flowers=[];
@@ -774,20 +788,13 @@ function updateMovement(now,dt){
     const stride=(riding?235:145)*dt*pace/distance;
     const ratio=destination?Math.min(1,stride):stride;
     const x=player.x+dx*ratio,y=player.y+dy*ratio;
-    if(canWalk(x,y)){player={x,y};walk=Math.sin(simTime/120)*1.3;}
-    else if(canWalk(x,player.y)){player.x=x;walk=Math.sin(simTime/120)*1.1;}
-    else if(canWalk(player.x,y)){player.y=y;walk=Math.sin(simTime/120)*1.1;}
-    else if(canWalk(x,y,true)){
-      // Smoothly arc around a villager or cyclist in your path instead of deadlocking
-      const ux=dx/distance, uy=dy/distance;
-      const stepDist=Math.min(distance,(riding?235:145)*dt*pace);
-      let moved=false;
-      for(const angle of [Math.PI/3,-Math.PI/3,Math.PI/2,-Math.PI/2,2*Math.PI/3,-2*Math.PI/3]){
-        const ca=Math.cos(angle), sa=Math.sin(angle);
-        const ax=player.x+(ux*ca-uy*sa)*stepDist, ay=player.y+(ux*sa+uy*ca)*stepDist;
-        if(canWalk(ax,ay)){player={x:ax,y:ay};walk=Math.sin(simTime/120)*1.15;moved=true;break;}
-      }
-      if(!moved) walk=0;
+    if(clearTerrain(x,y)){
+      player=walkPastResident(x,y);
+      walk=Math.sin(simTime/120)*1.3;
+    }else if(x!==player.x && clearTerrain(x,player.y)){
+      player.x=x;walk=Math.sin(simTime/120)*1.1;
+    }else if(y!==player.y && clearTerrain(player.x,y)){
+      player.y=y;walk=Math.sin(simTime/120)*1.1;
     }else if(destination&&!selected){
       destination=undefined;route=[];
       byId('status').textContent=inCelebrationArea(x,y)!==inCelebrationArea(player.x,player.y)
